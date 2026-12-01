@@ -191,7 +191,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('desktop tools retain access to project navigation', (tester) async {
+  testWidgets('desktop tools retain access to project navigation', (
+    tester,
+  ) async {
     await pumpHome(tester, size: const Size(1200, 800));
     await projects.create(name: 'Work', color: '#2563eb');
     await tester.pumpAndSettle();

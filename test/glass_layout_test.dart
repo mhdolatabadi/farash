@@ -137,11 +137,7 @@ void main() {
         expect(find.text('صندوق ورودی'), findsWidgets);
         // The last task scrolls clear of the capture bar.
         final last = find.text('خرید نان');
-        await tester.scrollUntilVisible(
-          last,
-          80,
-          scrollable: taskList,
-        );
+        await tester.scrollUntilVisible(last, 80, scrollable: taskList);
         await tester.drag(taskList, const Offset(0, -400));
         await tester.pumpAndSettle();
         final capture = tester.getRect(

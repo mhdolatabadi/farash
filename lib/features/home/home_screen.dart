@@ -1254,9 +1254,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               icon: Icon(
                 dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
               ),
-              onPressed: () => preferences.setMode(
-                dark ? ThemeMode.light : ThemeMode.dark,
-              ),
+              onPressed: () =>
+                  preferences.setMode(dark ? ThemeMode.light : ThemeMode.dark),
             ),
           ),
         ],
