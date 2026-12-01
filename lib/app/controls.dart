@@ -134,6 +134,9 @@ class _MenvalCheckboxState extends State<MenvalCheckbox> {
                         light: palette.softLight,
                         shade: palette.softShade,
                         circle: true,
+                        depth: 1,
+                        blur: 1.2,
+                        edge: widget.activeColor ?? colors.onSurfaceVariant,
                       ),
                 child: AnimatedContainer(
                   duration: Motion.of(context, MenvalDesignTokens.motion),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:menval/app/spacing.dart';
 import 'package:menval/app/soft.dart';
+import 'package:menval/core/text/persian_digits.dart';
 import 'package:menval/features/focus/focus_controller.dart';
 import 'package:menval/features/habits/habits_controller.dart';
 import 'package:menval/features/tasks/data/task.dart';
@@ -24,6 +25,7 @@ class TodayWorkspace extends StatelessWidget {
     this.onOpenFocus,
     this.habits,
     this.onOpenHabits,
+    this.inlineCapture,
   });
 
   final DateTime today;
@@ -31,6 +33,7 @@ class TodayWorkspace extends StatelessWidget {
   final List<Task> overdueTasks;
   final Widget Function(Task task, bool last) rowBuilder;
   final VoidCallback onMoveOverdue;
+  final Widget? inlineCapture;
 
   // These parameters are retained for compatibility with existing callers,
   // but deliberately have no place in this minimal view.
@@ -52,7 +55,6 @@ class TodayWorkspace extends StatelessWidget {
         return 0;
       });
     final tasks = [...todayOrdered, ...overdueTasks];
-    final colors = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(
         Space.gutter,
@@ -69,8 +71,21 @@ class TodayWorkspace extends StatelessWidget {
           Space.md,
         ),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (MediaQuery.sizeOf(context).width >= 840)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 4, 8, 14),
+                child: Row(
+                  children: [
+                    Text('برنامهٔ امروز', style: Theme.of(context).textTheme.labelMedium),
+                    const Spacer(),
+                    Text('${persianDigits(tasks.length)} کار', style: Theme.of(context).textTheme.labelMedium),
+                  ],
+                ),
+              ),
+            ?inlineCapture,
             if (tasks.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: Space.xl),
@@ -85,12 +100,10 @@ class TodayWorkspace extends StatelessWidget {
               for (var index = 0; index < tasks.length; index++)
                 Padding(
                   padding: const EdgeInsets.only(bottom: Space.sm),
-                  child: Material(
-                    color: colors.surface,
-                    elevation: 3,
-                    shadowColor: colors.shadow.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(12),
-                    clipBehavior: Clip.antiAlias,
+                  child: SoftTile(
+                    padding: EdgeInsets.zero,
+                    radius: 12,
+                    depth: 3,
                     child: rowBuilder(tasks[index], index == tasks.length - 1),
                   ),
                 ),

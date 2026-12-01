@@ -188,7 +188,9 @@ def capture_core():
     capture('approved-habits-large-text')
     adb('shell', 'settings', 'put', 'system', 'font_scale', '1.0')
     tap('کارها')
-    tap('کار جدید', wait_for='عنوان کار')
+    # Android's accessibility dump omits empty EditText hints. The submit
+    # action identifies the opened inline composer without depending on one.
+    tap('کار جدید', wait_for='ثبت کار')
     capture('approved-task-inline-dark')
     tap('بستن افزودن کار', wait_for='منوال')
     open_drawer()

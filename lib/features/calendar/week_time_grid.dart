@@ -8,6 +8,7 @@ import 'package:menval/features/calendar/calendar_event.dart';
 import 'package:menval/features/tasks/data/task.dart';
 import 'package:flutter/material.dart';
 import 'package:menval/app/press_depth.dart';
+import 'package:menval/app/soft.dart';
 
 /// Scrollable, accessible seven-day timetable with real-time positions.
 /// This is a view of Menval tasks, not a Google Calendar data import.
@@ -39,7 +40,7 @@ class WeekTimeGrid extends StatefulWidget {
 
 class _WeekTimeGridState extends State<WeekTimeGrid> {
   static const _gutter = 44.0;
-  static const _hourHeight = 68.0;
+  static const _hourHeight = 48.0;
   late final ScrollController _vertical = ScrollController(
     initialScrollOffset: 8 * _hourHeight,
   );
@@ -127,100 +128,7 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
                   children: [
                     if (!rtl) const SizedBox(width: _gutter),
                     for (final day in days)
-                      SizedBox(
-                        width: dayWidth,
-                        child: Center(
-                          child: Semantics(
-                            label: formatDate(day, settings, withWeekday: true),
-                            selected: daysBetween(widget.selected, day) == 0,
-                            button: true,
-                            child: PressDepth(
-                              child: InkWell(
-                                key: ValueKey('week-day-${dateKey(day)}'),
-                                borderRadius: BorderRadius.circular(14),
-                                onTap: () => widget.onSelectDay(day),
-                                child: Container(
-                                  constraints: const BoxConstraints(
-                                    minHeight: 48,
-                                  ),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 6,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(14),
-                                    color:
-                                        daysBetween(widget.selected, day) == 0
-                                        ? scheme.onSurface
-                                        : scheme.surface,
-                                    boxShadow:
-                                        daysBetween(widget.selected, day) == 0
-                                        ? [
-                                            BoxShadow(
-                                              color: scheme.shadow.withValues(
-                                                alpha: 0.09,
-                                              ),
-                                              blurRadius: 12,
-                                              offset: const Offset(0, 2),
-                                            ),
-                                          ]
-                                        : null,
-                                  ),
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          weekdayNames[day.weekday - 1],
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .labelSmall
-                                              ?.copyWith(
-                                                color:
-                                                    daysBetween(
-                                                          widget.selected,
-                                                          day,
-                                                        ) ==
-                                                        0
-                                                    ? scheme.surface
-                                                    : scheme.onSurface,
-                                              ),
-                                        ),
-                                        Text(
-                                          persianDigits(
-                                            settings.isJalali
-                                                ? formatDate(
-                                                    day,
-                                                    settings,
-                                                  ).split(' ').first
-                                                : '${day.day}',
-                                          ),
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .titleMedium
-                                              ?.copyWith(
-                                                color:
-                                                    daysBetween(
-                                                          widget.selected,
-                                                          day,
-                                                        ) ==
-                                                        0
-                                                    ? scheme.surface
-                                                    : scheme.onSurface,
-                                              ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
+                      SizedBox(width: dayWidth, child: _dayHeader(day, dayWidth)),
                     if (rtl) const SizedBox(width: _gutter),
                   ],
                 ),
@@ -229,19 +137,20 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
                 height: allDayHeight,
                 child: Row(
                   children: [
-                    if (!rtl) SizedBox(
-                      width: _gutter,
-                      child: Center(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            'تمام‌روز',
-                            maxLines: 1,
-                            style: Theme.of(context).textTheme.labelSmall,
+                    if (!rtl)
+                      SizedBox(
+                        width: _gutter,
+                        child: Center(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'تمام‌روز',
+                              maxLines: 1,
+                              style: Theme.of(context).textTheme.labelSmall,
+                            ),
                           ),
                         ),
                       ),
-                    ),
                     for (var day = 0; day < 7; day++)
                       SizedBox(
                         width: dayWidth,
@@ -336,19 +245,20 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
                           ),
                         ),
                       ),
-                    if (rtl) SizedBox(
-                      width: _gutter,
-                      child: Center(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            'تمام‌روز',
-                            maxLines: 1,
-                            style: Theme.of(context).textTheme.labelSmall,
+                    if (rtl)
+                      SizedBox(
+                        width: _gutter,
+                        child: Center(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'تمام‌روز',
+                              maxLines: 1,
+                              style: Theme.of(context).textTheme.labelSmall,
+                            ),
                           ),
                         ),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -360,8 +270,20 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
                     child: Stack(
                       clipBehavior: Clip.hardEdge,
                       children: [
-                        // The hour labels preserve temporal position.
-                        // No horizontal or vertical separator strokes.
+                        for (var day = 0; day < 7; day++)
+                          Positioned(
+                            top: 0,
+                            bottom: 80,
+                            right: rtl ? day * dayWidth + 3 : null,
+                            left: rtl ? null : _gutter + day * dayWidth + 3,
+                            width: dayWidth - 6,
+                            child: const SoftWell(
+                              radius: 15,
+                              padding: EdgeInsets.zero,
+                              child: SizedBox.expand(),
+                            ),
+                          ),
+                        // One shared hour gutter keeps each lane aligned.
                         for (var hour = 0; hour < 24; hour++)
                           Positioned(
                             top: hour * _hourHeight + 4,
@@ -418,6 +340,45 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
       );
     },
   );
+
+  Widget _dayHeader(DateTime day, double width) {
+    final settings = CalendarScope.of(context);
+    final theme = Theme.of(context);
+    final selected = daysBetween(widget.selected, day) == 0;
+    final content = SizedBox(
+      width: math.max(0.0, width - 6),
+      height: 56,
+      child: Center(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(width < 70 ? weekdayInitials[day.weekday - 1] : weekdayNames[day.weekday - 1], style: theme.textTheme.labelSmall),
+              Text(persianDigits(settings.isJalali ? formatDate(day, settings).split(' ').first : '${day.day}'), style: theme.textTheme.titleMedium),
+            ],
+          ),
+        ),
+      ),
+    );
+    return Center(
+      child: Semantics(
+        label: formatDate(day, settings, withWeekday: true),
+        selected: selected,
+        button: true,
+        child: PressDepth(
+          child: InkWell(
+            key: ValueKey('week-day-${dateKey(day)}'),
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => widget.onSelectDay(day),
+            child: selected
+                ? SoftWell(radius: 12, padding: EdgeInsets.zero, child: content)
+                : content,
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _event(WeekEventPlacement block, double dayWidth, ColorScheme scheme) {
     const gap = 3.0;
@@ -481,15 +442,15 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
                   children: [
                     Expanded(
                       child: Text(
-                      block.title,
-                      maxLines: height > 55 ? 3 : 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: textColor,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        height: 1.1,
-                      ),
+                        block.title,
+                        maxLines: height > 55 ? 3 : 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: textColor,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          height: 1.1,
+                        ),
                       ),
                     ),
                     if (height > MediaQuery.textScalerOf(context).scale(42))
@@ -497,7 +458,9 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
                         fit: BoxFit.scaleDown,
                         alignment: AlignmentDirectional.centerStart,
                         child: Text(
-                          laneWidth < 100 ? clock(block.startMinute) : displayTime,
+                          laneWidth < 100
+                              ? clock(block.startMinute)
+                              : displayTime,
                           maxLines: 1,
                           style: TextStyle(color: textColor, fontSize: 10),
                         ),

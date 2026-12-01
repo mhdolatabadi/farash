@@ -36,42 +36,45 @@ void main() {
       ),
     );
     final semantics = tester.ensureSemantics();
-    addTearDown(semantics.dispose);
-    expect(tester.getSize(find.byType(IconButton)), const Size(48, 48));
-    final mark = find
-        .descendant(
-          of: find.byType(MenvalCheckbox),
-          matching: find.byType(AnimatedContainer),
-        )
-        .last;
-    expect(tester.getSize(mark), const Size(20, 20));
-    expect(
-      tester.getSemantics(find.bySemanticsLabel('تکمیل مطالعه')),
-      matchesSemantics(
-        label: 'تکمیل مطالعه',
-        hasCheckedState: true,
-        hasEnabledState: true,
-        isEnabled: true,
-        hasTapAction: true,
-      ),
-    );
-    await tester.tapAt(
-      tester.getTopLeft(find.byType(IconButton)) + const Offset(4, 24),
-    );
-    await tester.pumpAndSettle();
-    expect(checked, isTrue);
-    expect(changes, 1);
-    expect(
-      tester.getSemantics(find.bySemanticsLabel('تکمیل مطالعه')),
-      matchesSemantics(
-        label: 'تکمیل مطالعه',
-        hasCheckedState: true,
-        isChecked: true,
-        hasEnabledState: true,
-        isEnabled: true,
-        hasTapAction: true,
-      ),
-    );
+    try {
+      expect(tester.getSize(find.byType(IconButton)), const Size(48, 48));
+      final mark = find
+          .descendant(
+            of: find.byType(MenvalCheckbox),
+            matching: find.byType(AnimatedContainer),
+          )
+          .last;
+      expect(tester.getSize(mark), const Size(20, 20));
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('تکمیل مطالعه')),
+        matchesSemantics(
+          label: 'تکمیل مطالعه',
+          hasCheckedState: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          hasTapAction: true,
+        ),
+      );
+      await tester.tapAt(
+        tester.getTopLeft(find.byType(IconButton)) + const Offset(4, 24),
+      );
+      await tester.pumpAndSettle();
+      expect(checked, isTrue);
+      expect(changes, 1);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('تکمیل مطالعه')),
+        matchesSemantics(
+          label: 'تکمیل مطالعه',
+          hasCheckedState: true,
+          isChecked: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          hasTapAction: true,
+        ),
+      );
+    } finally {
+      semantics.dispose();
+    }
   });
 
   testWidgets('keyboard focus and activation reach the same icon action', (
@@ -146,19 +149,52 @@ void main() {
       host(const MenvalCheckbox(value: true, label: 'مطالعه ثبت‌شده')),
     );
     final semantics = tester.ensureSemantics();
-    addTearDown(semantics.dispose);
-    expect(
-      tester.getSemantics(find.bySemanticsLabel('مطالعه ثبت‌شده')),
-      matchesSemantics(
-        label: 'مطالعه ثبت‌شده',
-        hasCheckedState: true,
-        isChecked: true,
-        hasEnabledState: true,
+    try {
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('مطالعه ثبت‌شده')),
+        matchesSemantics(
+          label: 'مطالعه ثبت‌شده',
+          hasCheckedState: true,
+          isChecked: true,
+          hasEnabledState: true,
+        ),
+      );
+      expect(
+        tester.widget<IconButton>(find.byType(IconButton)).onPressed,
+        isNull,
+      );
+    } finally {
+      semantics.dispose();
+    }
+  });
+
+  testWidgets('press state changes during child build defer the depth update', (
+    tester,
+  ) async {
+    final states = WidgetStatesController();
+    addTearDown(states.dispose);
+    await tester.pumpWidget(
+      host(
+        PressDepth(
+          statesController: states,
+          child: Builder(
+            builder: (context) {
+              states.update(WidgetState.pressed, true);
+              return const SizedBox(width: 48, height: 48);
+            },
+          ),
+        ),
       ),
     );
+    expect(tester.takeException(), isNull);
+    await tester.pumpAndSettle();
     expect(
-      tester.widget<IconButton>(find.byType(IconButton)).onPressed,
-      isNull,
+      tester.widget<AnimatedScale>(find.byType(AnimatedScale)).scale,
+      .975,
     );
+    states.update(WidgetState.pressed, false);
+    await tester.pumpAndSettle();
+    expect(tester.widget<AnimatedScale>(find.byType(AnimatedScale)).scale, 1);
+    expect(tester.takeException(), isNull);
   });
 }

@@ -92,7 +92,7 @@ class MenvalPalette {
       accent: Color(0xFF5A564E),
       surface: Color(0xFFF2EEEB),
       onSurface: Color(0xFF34332F),
-      onSurfaceVariant: Color(0xFF706D66),
+      onSurfaceVariant: Color(0xFF6C6962),
       containerLowest: Color(0xFFFFFFFF),
       containerLow: Color(0xFFF5F2EF),
       container: Color(0xFFF0EDEA),

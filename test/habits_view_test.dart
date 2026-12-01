@@ -164,40 +164,41 @@ void main() {
     expect(api.calls.last.$1, 'DELETE');
   });
 
-  testWidgets('scrolling history keeps check-ins attached to their actual dates', (
-    tester,
-  ) async {
-    final api = seeded();
-    final controller = await pump(tester, api);
-    final habit = controller.all.last;
-    final pastDay = today - 20;
-    Finder cellFor(int day) => find.byWidgetPredicate(
-      (widget) =>
-          widget is CheckCell &&
-          widget.habit.id == habit.id &&
-          widget.day == day,
-    );
-    expect(find.byKey(const ValueKey('habit-history-range')), findsNothing);
-    expect(find.byTooltip('نمایش ۷ روز'), findsNothing);
-    expect(find.byTooltip('نمایش ۱۴ روز'), findsNothing);
-    expect(find.byTooltip('نمایش ۳۰ روز'), findsNothing);
-    expect(cellFor(today - 29), findsOneWidget);
-    await tester.ensureVisible(cellFor(pastDay));
-    await tester.pumpAndSettle();
-    await tester.tap(cellFor(pastDay));
-    await tester.pumpAndSettle();
-    expect(api.calls.last.$2, endsWith('/entries/${dayKey(pastDay)}'));
-    expect(controller.byId(habit.id)!.entries[pastDay]?.value, 1);
+  testWidgets(
+    'scrolling history keeps check-ins attached to their actual dates',
+    (tester) async {
+      final api = seeded();
+      final controller = await pump(tester, api);
+      final habit = controller.all.last;
+      final pastDay = today - 20;
+      Finder cellFor(int day) => find.byWidgetPredicate(
+        (widget) =>
+            widget is CheckCell &&
+            widget.habit.id == habit.id &&
+            widget.day == day,
+      );
+      expect(find.byKey(const ValueKey('habit-history-range')), findsNothing);
+      expect(find.byTooltip('نمایش ۷ روز'), findsNothing);
+      expect(find.byTooltip('نمایش ۱۴ روز'), findsNothing);
+      expect(find.byTooltip('نمایش ۳۰ روز'), findsNothing);
+      expect(cellFor(today - 29), findsOneWidget);
+      await tester.ensureVisible(cellFor(pastDay));
+      await tester.pumpAndSettle();
+      await tester.tap(cellFor(pastDay));
+      await tester.pumpAndSettle();
+      expect(api.calls.last.$2, endsWith('/entries/${dayKey(pastDay)}'));
+      expect(controller.byId(habit.id)!.entries[pastDay]?.value, 1);
 
-    await tester.ensureVisible(cellFor(today));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(cellFor(pastDay));
-    await tester.pumpAndSettle();
-    final cell = tester.widget<CheckCell>(cellFor(pastDay));
-    expect(cell.stats.counts(pastDay), isTrue);
-    expect(controller.byId(habit.id)!.entries[pastDay]?.value, 1);
-    expect(tester.takeException(), isNull);
-  });
+      await tester.ensureVisible(cellFor(today));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(cellFor(pastDay));
+      await tester.pumpAndSettle();
+      final cell = tester.widget<CheckCell>(cellFor(pastDay));
+      expect(cell.stats.counts(pastDay), isTrue);
+      expect(controller.byId(habit.id)!.entries[pastDay]?.value, 1);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('history scrolls together while names remain visible at 320px', (
     tester,
@@ -226,6 +227,69 @@ void main() {
       expect(row.controller!.offset, closeTo(offset, 0.1));
     }
     expect(tester.getRect(name), nameBounds);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('history controls move dated columns and return to today', (
+    tester,
+  ) async {
+    final api = seeded();
+    final controller = await pump(tester, api, size: const Size(320, 700));
+    final history = find.byKey(
+      ValueKey('habit-history-${controller.all.first.id}'),
+    );
+    ScrollController scroll() =>
+        tester.widget<SingleChildScrollView>(history).controller!;
+    final originalPeriod = tester.widget<Text>(
+      find.byKey(const ValueKey('habit-visible-period')),
+    ).data;
+    await tester.tap(find.byTooltip('روزهای قدیمی‌تر'));
+    await tester.pumpAndSettle();
+    expect(scroll().offset, closeTo(7 * habitCellWidth, .1));
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey('habit-visible-period'))).data,
+      isNot(originalPeriod),
+    );
+    final before = api.calls.length;
+    await tester.tap(find.byTooltip('روزهای جدیدتر'));
+    await tester.pumpAndSettle();
+    expect(scroll().offset, 0);
+    await tester.tap(find.byTooltip('روزهای قدیمی‌تر'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('امروز'));
+    await tester.pumpAndSettle();
+    expect(scroll().offset, 0);
+    expect(api.calls.length, before);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('compact well wraps its content and fixes streaks opposite names', (
+    tester,
+  ) async {
+    final controller = await pump(
+      tester,
+      seeded(),
+      size: const Size(1100, 900),
+    );
+    final well = tester.renderObject<RenderSliver>(
+      find.byKey(const ValueKey('habit-history-well')),
+    );
+    expect(well.geometry!.scrollExtent, lessThan(400));
+    final habit = controller.all.first;
+    final row = find.byWidgetPredicate(
+      (widget) => widget is HabitRow && widget.habit.id == habit.id,
+    );
+    expect(tester.getSize(row).height, 52);
+    final streak = tester.getRect(
+      find.byKey(ValueKey('habit-streak-${habit.id}')),
+    );
+    final history = tester.getRect(
+      find.byKey(ValueKey('habit-history-${habit.id}')),
+    );
+    final name = tester.getRect(find.text(habit.name));
+    expect(streak.right, lessThanOrEqualTo(history.left));
+    expect(history.right, lessThanOrEqualTo(name.left));
+    expect(streak.center.dy, closeTo(name.center.dy, 1));
     expect(tester.takeException(), isNull);
   });
 

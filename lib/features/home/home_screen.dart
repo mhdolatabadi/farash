@@ -47,6 +47,7 @@ import 'package:menval/core/calendar/time_zone.dart';
 import 'package:menval/app/motion.dart';
 import 'package:menval/app/press_depth.dart';
 import 'package:menval/core/calendar/calendar_scope.dart';
+import 'package:menval/core/calendar/date_labels.dart';
 import 'package:menval/core/calendar/calendar_settings_dialog.dart';
 import 'package:menval/core/settings/start_view.dart';
 import 'package:menval/features/labels/application/labels_controller.dart';
@@ -513,11 +514,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (mounted && result != null) setState(() => _inlineDue = result.due);
   }
 
-  Widget _captureBar() => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-    child: SoftWell(
-      radius: 12,
-      padding: const EdgeInsets.all(8),
+  Widget _captureSurface({required bool embedded, required Widget child}) =>
+      embedded
+          ? SoftTile(radius: 12, depth: 3, padding: const EdgeInsets.all(8), child: child)
+          : SoftWell(radius: 12, padding: const EdgeInsets.all(8), child: child);
+
+  Widget _captureBar({bool embedded = false}) => Padding(
+    padding: embedded
+        ? const EdgeInsets.only(bottom: 12)
+        : const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+    child: _captureSurface(
+      embedded: embedded,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -525,9 +532,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           Row(
             children: [
               Expanded(
-                child: Semantics(
-                  label: 'عنوان کار',
-                  child: TextField(
+                child: TextField(
                   key: const ValueKey('inline-task-title'),
                   controller: _inlineTask,
                   focusNode: _inlineFocus,
@@ -540,7 +545,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     counterText: '',
                   ),
                   onSubmitted: (_) => _submitInline(),
-                  ),
                 ),
               ),
               MenvalIconButton(
@@ -588,72 +592,262 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     ),
   );
 
-  Widget _desktopToolbar() {
+  Widget _desktopRoundButton({
+    required String tooltip,
+    required IconData icon,
+    required VoidCallback onPressed,
+  }) => SoftTile(
+    radius: 24,
+    depth: 3,
+    padding: EdgeInsets.zero,
+    child: MenvalIconButton(
+      tooltip: tooltip,
+      icon: icon,
+      onPressed: onPressed,
+    ),
+  );
+
+  Widget _desktopTopbar() {
     final theme = Theme.of(context);
     final preferences = ThemePreferencesScope.maybeOf(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              switch (_section) {
-                0 => 'امروز',
-                4 => 'عادت‌ها',
-                5 => 'تقویم',
-                2 => 'تمرکز',
-                3 => 'زمان‌ها',
-                _ => _selected?.displayName ?? 'کارها',
-              },
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w700,
+    return Row(
+      textDirection: TextDirection.ltr,
+      children: [
+        if (widget.tasksApi case final SearchApi api) ...[
+          SizedBox(
+            width: 248,
+            child: Tooltip(
+              message: 'جست‌وجو',
+              child: SoftWell(
+                radius: 12,
+                padding: EdgeInsets.zero,
+                child: InkWell(
+                  key: const ValueKey('menval-header-search'),
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => _openSearch(api),
+                  child: SizedBox(
+                    height: 48,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.search_rounded, size: 20),
+                          const SizedBox(width: 9),
+                          Expanded(
+                            child: Text(
+                              'جست‌وجو در کارها',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            theme.platform == TargetPlatform.macOS
+                                ? '⌘K'
+                                : 'Ctrl K',
+                            textDirection: TextDirection.ltr,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
-          if (_section == 0 || _section == 1)
-            MenvalIconButton(
-              tooltip: 'کار جدید',
-              icon: Icons.add_rounded,
-              primary: true,
-              onPressed: _quickAdd,
+          const SizedBox(width: 14),
+        ],
+        if (preferences != null)
+          _desktopRoundButton(
+            tooltip: theme.brightness == Brightness.dark ? 'تم روشن' : 'تم تاریک',
+            icon: theme.brightness == Brightness.dark
+                ? Icons.light_mode_outlined
+                : Icons.dark_mode_outlined,
+            onPressed: () => preferences.setMode(
+              theme.brightness == Brightness.dark
+                  ? ThemeMode.light
+                  : ThemeMode.dark,
             ),
-          if (_section == 4)
-            MenvalIconButton(
-              tooltip: 'عادت جدید',
-              icon: Icons.add_rounded,
-              primary: true,
-              onPressed: _createHabitFromFab,
-            ),
-          if (_section == 5 && _events != null)
-            MenvalIconButton(
-              tooltip: 'رویداد جدید',
-              icon: Icons.add_rounded,
-              primary: true,
-              onPressed: () => _eventCapture.value++,
-            ),
-          if (preferences != null)
-            MenvalIconButton(
-              tooltip: theme.brightness == Brightness.dark
-                  ? 'تم روشن'
-                  : 'تم تاریک',
-              icon: theme.brightness == Brightness.dark
-                  ? Icons.light_mode_outlined
-                  : Icons.dark_mode_outlined,
-              onPressed: () => preferences.setMode(
-                theme.brightness == Brightness.dark
-                    ? ThemeMode.light
-                    : ThemeMode.dark,
+          ),
+      ],
+    );
+  }
+
+  Widget _desktopToolbar() {
+    final theme = Theme.of(context);
+    final title = switch (_section) {
+      0 => 'امروز',
+      4 => 'عادت‌ها',
+      5 => 'تقویم',
+      2 => 'تمرکز',
+      3 => 'زمان‌ها',
+      _ => _labels?.byId(_labelId)?.tag ?? _view?.title ??
+          _selected?.displayName ?? 'کارها',
+    };
+    final subtitle = switch (_section) {
+      0 => [
+        formatDate(DateTime.now(), CalendarScope.of(context), withWeekday: true),
+        if (_todayCount != null) '${persianDigits(_todayCount!)} کار باقی‌مانده',
+      ].join(' · '),
+      4 => 'ثبت روزانه، مرور در بازهٔ دلخواه',
+      _ => null,
+    };
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 26),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 65),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontSize: 27,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitle,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
-          if (widget.tasksApi case final SearchApi api)
-            MenvalIconButton(
-              key: const ValueKey('menval-header-search'),
-              tooltip: 'جست‌وجو',
-              icon: Icons.search_rounded,
-              onPressed: () => _openSearch(api),
+            const SizedBox(width: 16),
+            if (_section == 0 || _section == 1)
+              _desktopRoundButton(
+                tooltip: 'کار جدید',
+                icon: Icons.add_rounded,
+                onPressed: _quickAdd,
+              ),
+            if (_section == 4)
+              _desktopRoundButton(
+                tooltip: 'عادت جدید',
+                icon: Icons.add_rounded,
+                onPressed: _createHabitFromFab,
+              ),
+            if (_section == 5 && _events != null)
+              _desktopRoundButton(
+                tooltip: 'رویداد جدید',
+                icon: Icons.add_rounded,
+                onPressed: () => _eventCapture.value++,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _desktopSidebar(double width) {
+    final theme = Theme.of(context);
+    return Container(
+      width: width,
+      decoration: BoxDecoration(
+        color: Soft.surface(context),
+        border: BorderDirectional(
+          end: BorderSide(color: theme.colorScheme.outlineVariant),
+        ),
+      ),
+      padding: EdgeInsets.fromLTRB(width < 208 ? 14 : 21, 26,
+          width < 208 ? 14 : 21, 24),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 11),
+            child: SizedBox(
+              height: 46,
+              child: Row(
+                children: [
+                  const MenvalMark(size: 34),
+                  const SizedBox(width: 9),
+                  Flexible(
+                    child: Text(
+                      'منوال',
+                      maxLines: 1,
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
+          ),
+          const SizedBox(height: 46),
+          for (final (section, label, icon) in [
+            (0, 'کارها', Icons.format_list_bulleted_rounded),
+            (5, 'تقویم', Icons.calendar_month_outlined),
+            (4, 'عادت‌ها', Icons.check_circle_outline_rounded),
+          ])
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: _desktopDestination(section, label, icon),
+            ),
+          const Spacer(),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: MenvalIconButton(
+              tooltip: 'ابزارها و پروژه‌ها',
+              icon: Icons.more_horiz_rounded,
+              onPressed: () => _scaffoldKey.currentState?.openDrawer(),
+            ),
+          ),
         ],
       ),
+    );
+  }
+
+  Widget _desktopDestination(int section, String label, IconData icon) {
+    final theme = Theme.of(context);
+    final selected = section == 0
+        ? _section == 0 || _section == 1
+        : _section == section;
+    final enabled = section != 4 || _habits != null;
+    final tile = ListTile(
+      key: ValueKey('desktop-nav-$section'),
+      minTileHeight: 48,
+      minLeadingWidth: 20,
+      minVerticalPadding: 0,
+      horizontalTitleGap: 13,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      leading: Icon(icon, size: 20),
+      title: Text(label, maxLines: 1),
+      titleTextStyle: theme.textTheme.bodySmall?.copyWith(
+        fontSize: 13,
+        fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+      ),
+      iconColor: theme.colorScheme.onSurface,
+      textColor: theme.colorScheme.onSurface,
+      selectedColor: theme.colorScheme.onSurface,
+      selectedTileColor: Colors.transparent,
+      selected: selected,
+      enabled: enabled,
+      onTap: enabled ? () => _switchSection(section) : null,
+    );
+    return PressDepth(
+      enabled: enabled,
+      child: selected
+          ? SoftWell(radius: 12, padding: EdgeInsets.zero, child: tile)
+          : tile,
     );
   }
 
@@ -1483,6 +1677,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     refreshRevision: _captureRevision,
                     showQuickCapture: false,
                     hideHeader: true,
+                    inlineCapture: wide && _captureVisible
+                        ? _captureBar(embedded: true)
+                        : null,
                     doneToday: widget.tasksApi is ApiClient ? _doneToday : null,
                     focus: _focus,
                     onOpenFocus: () => _switchSection(2),
@@ -1733,59 +1930,63 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             }
             return Scaffold(
               key: _scaffoldKey,
+              drawerEnableOpenDragGesture: false,
+              drawer: Drawer(
+                backgroundColor: Soft.ground(context),
+                child: _sidebar(),
+              ),
               body: SafeArea(
                 child: Row(
                   children: [
-                    // The sidebar is one raised panel floating on the
-                    // ground, like the page's tiles.
-                    Padding(
-                      padding: const EdgeInsetsDirectional.fromSTEB(
-                        Space.md,
-                        Space.md,
-                        0,
-                        Space.md,
-                      ),
-                      child: SizedBox(
-                        width: constraints.maxWidth < 1100 ? 176 : 208,
-                        child: Panel(
-                          radius: 18,
-                          child: ListenableBuilder(
-                            listenable: _focus,
-                            builder: (context, _) => _sidebar(desktop: true),
-                          ),
-                        ),
-                      ),
-                    ),
+                    _desktopSidebar(constraints.maxWidth < 1100 ? 176 : 208),
                     Expanded(
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        child: Center(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 1160),
-                            child: Column(
-                              children: [
-                                if (_tracker != null)
-                                  ActiveTimeBar(
-                                    tracker: _tracker,
-                                    onOpen: () => _switchSection(3),
-                                  ),
-                                if (_tracker != null)
-                                  TrackerMessage(tracker: _tracker),
-                                if (wide) _desktopToolbar(),
-                                if (_habitCaptureVisible && _section == 4)
-                                  _habitCapture(),
-                                if (_captureVisible &&
-                                    (_section == 0 || _section == 1))
-                                  _captureBar(),
-                                Expanded(
-                                  child: KeyedSubtree(
-                                    key: const ValueKey('workspace-content'),
-                                    child: page,
+                        padding: EdgeInsets.fromLTRB(
+                          constraints.maxWidth >= 1400 ? 44 : 32,
+                          26,
+                          constraints.maxWidth >= 1400 ? 44 : 32,
+                          32,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _desktopTopbar(),
+                            const SizedBox(height: 28),
+                            Expanded(
+                              child: Center(
+                                child: ConstrainedBox(
+                                  constraints:
+                                      const BoxConstraints(maxWidth: 1160),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      _desktopToolbar(),
+                                      if (_tracker != null)
+                                        ActiveTimeBar(
+                                          tracker: _tracker,
+                                          onOpen: () => _switchSection(3),
+                                        ),
+                                      if (_tracker != null)
+                                        TrackerMessage(tracker: _tracker),
+                                      if (_habitCaptureVisible && _section == 4)
+                                        _habitCapture(),
+                                      if (_captureVisible && _section == 1)
+                                        _captureBar(),
+                                      Expanded(
+                                        child: KeyedSubtree(
+                                          key: const ValueKey(
+                                            'workspace-content',
+                                          ),
+                                          child: page,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                              ],
+                              ),
                             ),
-                          ),
+                          ],
                         ),
                       ),
                     ),

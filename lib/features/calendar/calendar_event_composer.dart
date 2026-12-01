@@ -197,6 +197,7 @@ class _CalendarEventComposerState extends State<CalendarEventComposer> {
                     key: const ValueKey('event-day'),
                     initialValue: _day,
                     isExpanded: true,
+                    itemHeight: null,
                     decoration: const InputDecoration(labelText: 'روز'),
                     items: [
                       for (final d in days)

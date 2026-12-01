@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:menval/app/controls.dart';
 import 'package:menval/core/calendar/calendar_scope.dart';
 import 'package:menval/core/calendar/date_labels.dart';
 
@@ -293,7 +294,7 @@ class _CalendarConnectionsViewState extends State<CalendarConnectionsView>
                           child: Text('تقویمی برای این حساب پیدا نشد.'),
                         ),
                       for (final calendar in controller.calendars)
-                        CheckboxListTile(
+                        ListTile(
                           contentPadding: EdgeInsets.zero,
                           title: Text(calendar.title),
                           subtitle: calendar.timeZone.isEmpty
@@ -302,12 +303,21 @@ class _CalendarConnectionsViewState extends State<CalendarConnectionsView>
                                   calendar.timeZone,
                                   textDirection: TextDirection.ltr,
                                 ),
-                          value: controller.selection.contains(calendar.id),
-                          onChanged: busy
+                          leading: MenvalCheckbox(
+                            label: calendar.title,
+                            value: controller.selection.contains(calendar.id),
+                            onChanged: busy
                               ? null
                               : (value) => controller.select(
                                   calendar.id,
-                                  value == true,
+                                  value,
+                                ),
+                          ),
+                          onTap: busy
+                              ? null
+                              : () => controller.select(
+                                  calendar.id,
+                                  !controller.selection.contains(calendar.id),
                                 ),
                         ),
                       Align(

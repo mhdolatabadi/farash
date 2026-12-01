@@ -7,7 +7,6 @@ import 'package:menval/app/soft.dart';
 import 'package:menval/app/workspace_edits.dart';
 import 'package:menval/app/controls.dart';
 import 'package:menval/app/spacing.dart';
-import 'package:menval/app/surfaces.dart';
 import 'package:menval/features/labels/application/labels_controller.dart';
 import 'package:menval/features/labels/presentation/label_widgets.dart';
 import 'package:menval/features/projects/data/project.dart';
@@ -314,11 +313,13 @@ class TaskDetailEditorState extends State<TaskDetailEditor> {
           Flexible(
             fit: side ? FlexFit.tight : FlexFit.loose,
             child: SingleChildScrollView(
-              padding: const EdgeInsetsDirectional.fromSTEB(24, 8, 12, 16),
+              padding: EdgeInsetsDirectional.fromSTEB(side ? 0 : 24, 8, side ? 0 : 12, 16),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (side)
+                    Text('جزئیات کار', style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -331,7 +332,7 @@ class TaskDetailEditorState extends State<TaskDetailEditor> {
                           buildCounter: _counterNearLimit,
                           minLines: 1,
                           maxLines: 4,
-                          style: theme.textTheme.headlineSmall?.copyWith(
+                          style: (side ? theme.textTheme.titleMedium : theme.textTheme.headlineSmall)?.copyWith(
                             fontFamily: 'Vazirmatn',
                             fontWeight: FontWeight.w700,
                           ),
@@ -557,7 +558,7 @@ class TaskDetailEditorState extends State<TaskDetailEditor> {
       },
       child: body,
     );
-    if (side) return Panel(child: guarded);
+    if (side) return Material(type: MaterialType.transparency, child: guarded);
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: guarded,

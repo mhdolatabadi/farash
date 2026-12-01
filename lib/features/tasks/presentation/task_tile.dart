@@ -98,7 +98,18 @@ class TaskTile extends StatelessWidget {
         tag == null &&
         labels.isEmpty &&
         !stamped) {
-      final time = task.due?.localTime;
+      final due = task.due;
+      final current = DateTime.now();
+      final quietToday =
+          !showToday && due != null && daysBetween(current, due.day) == 0;
+      final dueLabel = due == null || !showDue
+          ? ''
+          : [
+              if (!quietToday)
+                relativeDay(due.day, CalendarScope.of(context), today: current),
+              if (due.isTimed) formatTime(due.localTime!),
+            ].join(' · ');
+      final overdue = due?.isOverdue(current) == true && !done;
       return Semantics(
         selected: selected,
         child: Material(
@@ -134,13 +145,24 @@ class TaskTile extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (showDue && time != null)
+                    if (dueLabel.isNotEmpty)
                       Padding(
                         padding: const EdgeInsetsDirectional.only(start: 8),
-                        child: Text(
-                          formatTime(time),
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
+                        child: Semantics(
+                          label: '${overdue ? 'دیرشده، ' : ''}موعد: $dueLabel',
+                          excludeSemantics: true,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 96),
+                            child: Text(
+                              dueLabel,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: overdue
+                                    ? theme.colorScheme.error
+                                    : theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -543,7 +565,9 @@ class _PriorityCheck extends StatelessWidget {
       label: task.isCompleted
           ? 'برگرداندن «${task.title}»$priority'
           : 'انجام «${task.title}»$priority',
-      activeColor: task.priority.colorIn(context),
+      activeColor: task.priority == TaskPriority.p4
+          ? null
+          : task.priority.colorIn(context),
       onChanged: (_) => onToggle(),
     );
   }

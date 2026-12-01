@@ -69,11 +69,13 @@ class DueTasksView extends StatefulWidget {
     this.showQuickCapture = true,
     this.hideHeader = false,
     this.refreshRevision = 0,
+    this.inlineCapture,
   });
 
   final DueView view;
   final TasksApi api;
   final int refreshRevision;
+  final Widget? inlineCapture;
   final String? Function() token;
   final List<Project> Function() projects;
   final ValueChanged<Project> onOpenProject;
@@ -144,7 +146,17 @@ class _DueTasksViewState extends State<DueTasksView> {
   Widget _withEditor(Widget list, double width) {
     final task = _editingTask;
     final controller = _editorController;
-    if (task == null || controller == null) return list;
+    final detailWidth = width < 1000 ? 232.0 : 288.0;
+    if (task == null || controller == null) {
+      if (!_bento || !widget.hideHeader || width < 760) return list;
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: list),
+          SizedBox(width: detailWidth + 24),
+        ],
+      );
+    }
     final editor = TaskDetailEditor(
       key: _editorKey,
       controller: controller,
@@ -160,8 +172,8 @@ class _DueTasksViewState extends State<DueTasksView> {
       children: [
         Expanded(child: list),
         Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          child: SizedBox(width: 288, child: editor),
+          padding: const EdgeInsetsDirectional.only(start: 24),
+          child: SizedBox(width: detailWidth, child: editor),
         ),
       ],
     );
@@ -597,6 +609,7 @@ class _DueTasksViewState extends State<DueTasksView> {
         onOpenHabits: widget.onOpenHabits,
         onMoveOverdue: () => _moveLateToToday(overdue),
         rowBuilder: (task, last) => _row(task, last: last),
+        inlineCapture: widget.inlineCapture,
       ),
     ];
   }
@@ -708,9 +721,9 @@ class _DueTasksViewState extends State<DueTasksView> {
     } else if (widget.hideHeader &&
         widget.view == DueView.today &&
         label == null) {
-      // The approved task well reaches the navigation area even when only
-      // one task is present. It can grow beyond the viewport and scroll.
-      body = SliverFillRemaining(
+      body = MediaQuery.sizeOf(context).width >= 840
+          ? SliverToBoxAdapter(child: _todayBody().single)
+          : SliverFillRemaining(
         hasScrollBody: false,
         child: _todayBody().single,
       );
@@ -734,8 +747,9 @@ class _DueTasksViewState extends State<DueTasksView> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final totalWidth = constraints.maxWidth;
-        final width = _editingTask != null && totalWidth >= 760
-            ? totalWidth - 288
+        final width = totalWidth >= 760 &&
+                (_editingTask != null || (_bento && widget.hideHeader))
+            ? totalWidth - (totalWidth < 1000 ? 232 : 288) - 24
             : totalWidth;
         // All task lists use a readable measure, including Today.
         final inset = width > _maxListWidth ? (width - _maxListWidth) / 2 : 0.0;

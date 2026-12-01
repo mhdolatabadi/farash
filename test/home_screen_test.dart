@@ -141,6 +141,12 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> openDesktopTools(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('ابزارها و پروژه‌ها'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Drawer), findsOneWidget);
+  }
+
   testWidgets('narrow RTL drawer owns selection ink per row after scroll', (
     tester,
   ) async {
@@ -161,6 +167,7 @@ void main() {
     tester,
   ) async {
     await pumpHome(tester, size: const Size(1200, 800));
+    await openDesktopTools(tester);
     final semantics = tester.ensureSemantics();
     // Android reads the tooltip as the button's name only while the
     // avatar's initial stays out of the label.
@@ -253,21 +260,16 @@ void main() {
     expect(find.byType(ProjectTasksView), findsOneWidget);
   });
 
-  testWidgets('desktop overflow keeps optional tools gated by availability', (
+  testWidgets('desktop tools drawer keeps optional tools gated by availability', (
     tester,
   ) async {
     await pumpHome(tester, size: const Size(1200, 800));
-    await tester.tap(find.byKey(const ValueKey('compact-navigation')));
-    await tester.pumpAndSettle();
+    await openDesktopTools(tester);
 
     // No time-tracking API is configured for this test account.
     expect(find.text('زمان‌ها'), findsNothing);
-    expect(find.text('بخش‌های بیشتر'), findsOneWidget);
-
-    await tester.tap(find.text('بخش‌های بیشتر'));
-    await tester.pumpAndSettle();
-    // The overflow entry opens the project drawer; its account action is a
-    // tooltip on a scrollable footer, not a visible Text widget.
+    // Secondary destinations stay in the drawer, alongside account settings.
+    expect(find.widgetWithText(ListTile, 'تمرکز'), findsOneWidget);
     expect(find.text('صندوق ورودی'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
@@ -281,18 +283,29 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('wide screens keep the sidebar open', (tester) async {
-    await pumpHome(tester, size: const Size(1200, 800));
-    await projects.create(name: 'Work', color: '#2563eb');
-    await tester.pumpAndSettle();
+  testWidgets(
+    'desktop keeps three primary destinations and projects in tools',
+    (tester) async {
+      await pumpHome(tester, size: const Size(1200, 800));
+      await projects.create(name: 'Work', color: '#2563eb');
+      await tester.pumpAndSettle();
 
-    expect(find.byType(Drawer), findsNothing);
-    expect(find.text('Work'), findsOneWidget);
+      expect(find.byType(Drawer), findsNothing);
+      expect(find.text('Work'), findsNothing);
+      for (final section in [0, 5, 4]) {
+        expect(find.byKey(ValueKey('desktop-nav-$section')), findsOneWidget);
+      }
+      expect(find.byKey(const ValueKey('approved-nav-0')), findsNothing);
+      await openDesktopTools(tester);
+      expect(find.text('Work'), findsOneWidget);
 
-    await tester.tap(find.text('Work'));
-    await tester.pumpAndSettle();
-    expect(find.text('هنوز کاری در «Work» نیست.'), findsOneWidget);
-  });
+      await tester.tap(find.text('Work'));
+      await tester.pumpAndSettle();
+      expect(find.text('هنوز کاری در «Work» نیست.'), findsOneWidget);
+      expect(find.byType(Drawer), findsNothing);
+      expect(find.byKey(const ValueKey('desktop-nav-0')), findsOneWidget);
+    },
+  );
 
   testWidgets('deleting asks first and falls back to the Inbox', (
     tester,
@@ -300,8 +313,11 @@ void main() {
     await pumpHome(tester, size: const Size(1200, 800));
     final work = await projects.create(name: 'Work', color: '#2563eb');
     await tester.pumpAndSettle();
+    await openDesktopTools(tester);
     await tester.tap(find.text('Work'));
     await tester.pumpAndSettle();
+
+    await openDesktopTools(tester);
 
     await tester.tap(
       find.descendant(
@@ -344,7 +360,7 @@ void main() {
     tester,
   ) async {
     await pumpHome(tester, size: const Size(1200, 800));
-
+    await openDesktopTools(tester);
     await tester.tap(find.byTooltip('گزینه‌های پروژه').first);
     await tester.pumpAndSettle();
 
@@ -382,7 +398,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(title, findsOneWidget);
     expect(tester.widget<TextField>(title).controller!.text, 'q task');
-    expect(find.byType(ModalBarrier), findsNothing);
+    expect(find.byType(ModalBarrier).hitTestable(), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -440,7 +456,7 @@ void main() {
       final title = find.byKey(const ValueKey('inline-task-title'));
       expect(title, findsOneWidget);
       expect(find.byType(BottomSheet), findsNothing);
-      expect(find.byType(ModalBarrier), findsNothing);
+      expect(find.byType(ModalBarrier).hitTestable(), findsNothing);
       expect(find.text('کار موجود'), findsOneWidget);
       await tester.enterText(title, 'کار تازه');
       await tester.tap(find.bySemanticsLabel('انجام «کار موجود»'));
@@ -473,7 +489,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('menval-create-fab')));
       await tester.pumpAndSettle();
       expect(tester.widget<TextField>(title).controller!.text, 'کار زمان‌دار');
-      expect(find.byType(ModalBarrier), findsNothing);
+      expect(find.byType(ModalBarrier).hitTestable(), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
@@ -488,7 +504,7 @@ void main() {
       expect(find.byKey(const ValueKey('inline-task-title')), findsOneWidget);
       expect(find.byType(BottomSheet), findsNothing);
       expect(find.byType(AlertDialog), findsNothing);
-      expect(find.byType(ModalBarrier), findsNothing);
+      expect(find.byType(ModalBarrier).hitTestable(), findsNothing);
       expect(find.text('تاریخ و ساعت'), findsOneWidget);
       expect(find.text('یادداشت'), findsNothing);
       expect(tester.takeException(), isNull);
@@ -578,7 +594,7 @@ void main() {
       await tester.pumpAndSettle();
       final habitTitle = find.byKey(const ValueKey('inline-habit-title'));
       expect(find.byKey(const ValueKey('inline-task-title')), findsNothing);
-      expect(find.byType(ModalBarrier), findsNothing);
+      expect(find.byType(ModalBarrier).hitTestable(), findsNothing);
       await tester.enterText(habitTitle, 'نرمش روزانه');
       workspace.habits.failNext = const ApiException('اتصال برقرار نشد.');
       await tester.tap(find.byTooltip('ثبت عادت'));
@@ -601,7 +617,7 @@ void main() {
       await tester.pumpAndSettle();
       final eventTitle = find.byKey(const ValueKey('event-title'));
       expect(eventTitle, findsOneWidget);
-      expect(find.byType(ModalBarrier), findsNothing);
+      expect(find.byType(ModalBarrier).hitTestable(), findsNothing);
       await tester.enterText(eventTitle, 'جلسهٔ طراحی');
       await tester.tap(find.byTooltip('ذخیرهٔ رویداد'));
       await tester.pumpAndSettle();

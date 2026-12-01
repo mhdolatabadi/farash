@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import 'package:menval/app/design_tokens.dart';
 import 'package:menval/app/motion.dart';
@@ -44,21 +45,37 @@ class _PressDepthState extends State<PressDepth> {
   int? _pointer;
   Offset? _origin;
   bool _pressed = false;
+  bool _controllerPressed = false;
+  bool _statesRebuildScheduled = false;
 
-  bool get _active =>
-      widget.enabled &&
-      (_pressed ||
-          (widget.statesController?.value.contains(WidgetState.pressed) ??
-              false));
+  bool get _active => widget.enabled && (_pressed || _controllerPressed);
 
   @override
   void initState() {
     super.initState();
+    _controllerPressed =
+        widget.statesController?.value.contains(WidgetState.pressed) ?? false;
     widget.statesController?.addListener(_statesChanged);
   }
 
   void _statesChanged() {
-    if (mounted) setState(() {});
+    final pressed =
+        widget.statesController?.value.contains(WidgetState.pressed) ?? false;
+    if (!mounted || pressed == _controllerPressed) return;
+    _controllerPressed = pressed;
+    // Buttons can update their controller while building beneath this widget.
+    // Only press changes affect depth; defer those until that frame is complete.
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      if (_statesRebuildScheduled) return;
+      _statesRebuildScheduled = true;
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        _statesRebuildScheduled = false;
+        if (mounted) setState(() {});
+      });
+    } else {
+      setState(() {});
+    }
   }
 
   void _down(PointerDownEvent event) {
@@ -88,6 +105,8 @@ class _PressDepthState extends State<PressDepth> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.statesController != widget.statesController) {
       oldWidget.statesController?.removeListener(_statesChanged);
+      _controllerPressed =
+          widget.statesController?.value.contains(WidgetState.pressed) ?? false;
       widget.statesController?.addListener(_statesChanged);
     }
     if (!widget.enabled && oldWidget.enabled) {
@@ -169,6 +188,8 @@ class MenvalInsetPainter extends CustomPainter {
     this.borderRadius = MenvalDesignTokens.radius,
     this.circle = false,
     this.edge,
+    this.depth = 3,
+    this.blur = 3.5,
   });
 
   final Color light;
@@ -176,6 +197,8 @@ class MenvalInsetPainter extends CustomPainter {
   final BorderRadius borderRadius;
   final bool circle;
   final Color? edge;
+  final double depth;
+  final double blur;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -194,12 +217,12 @@ class MenvalInsetPainter extends CustomPainter {
         outside.shift(offset),
         Paint()
           ..color = color
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.5),
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, blur),
       );
     }
 
-    cast(shade, const Offset(3, 3));
-    cast(light, const Offset(-3, -3));
+    cast(shade, Offset(depth, depth));
+    cast(light, Offset(-depth, -depth));
     canvas.restore();
     if (edge case final edgeColor?) {
       canvas.drawPath(
@@ -218,5 +241,7 @@ class MenvalInsetPainter extends CustomPainter {
       old.shade != shade ||
       old.borderRadius != borderRadius ||
       old.circle != circle ||
-      old.edge != edge;
+      old.edge != edge ||
+      old.depth != depth ||
+      old.blur != blur;
 }

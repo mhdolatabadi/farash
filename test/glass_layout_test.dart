@@ -19,6 +19,8 @@ import 'support/fake_projects_api.dart';
 import 'support/fake_tasks_api.dart';
 
 void main() {
+  setUp(() => debugDisableShadows = false);
+  tearDown(() => debugDisableShadows = true);
   setUpAll(() async {
     final font = FontLoader('Vazirmatn')
       ..addFont(rootBundle.load('assets/fonts/Vazirmatn-Regular.ttf'));
@@ -109,7 +111,7 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('menval-create-fab')));
         await tester.pumpAndSettle();
         await tester.enterText(
-          find.byKey(const ValueKey('quick-add-title')),
+          find.byKey(const ValueKey('inline-task-title')),
           'پیش‌نویس محفوظ',
         );
         tester.view.viewInsets = const FakeViewPadding(bottom: 160);
@@ -117,7 +119,7 @@ void main() {
         expect(find.text('پیش‌نویس محفوظ'), findsOneWidget);
         expect(tester.takeException(), isNull);
         tester.view.viewInsets = const FakeViewPadding();
-        await tester.tap(find.byTooltip('بستن').last);
+        await tester.tap(find.byTooltip('بستن افزودن کار'));
         await tester.pumpAndSettle();
       }
       // Panels never nest.
@@ -137,12 +139,20 @@ void main() {
         );
         await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
         await tester.pumpAndSettle();
+        final lastRect = tester.getRect(last);
+        final compact = layout.$2.width < sidebarBreakpoint;
         final capture = tester.getRect(
-          layout.$2.width < sidebarBreakpoint
+          compact
               ? find.byKey(const ValueKey('menval-create-fab'))
-              : find.byKey(const ValueKey('inline-task-title')),
+              : find.byTooltip('کار جدید'),
         );
-        expect(tester.getRect(last).bottom, lessThanOrEqualTo(capture.top));
+        if (compact) {
+          expect(lastRect.bottom, lessThanOrEqualTo(capture.top));
+        } else {
+          expect(lastRect.overlaps(capture), isFalse);
+          expect(lastRect.bottom, lessThanOrEqualTo(layout.$2.height));
+        }
+        expect(last.hitTestable(), findsOneWidget);
         await tester.drag(find.byType(Scrollable).first, const Offset(0, 800));
         await tester.pumpAndSettle();
       }
@@ -194,29 +204,29 @@ void main() {
       if (compact) {
         await tester.tap(find.byKey(const ValueKey('approved-nav-0')));
       } else {
-        await tester.tap(find.byKey(const ValueKey('view-today')));
+        await tester.tap(find.byKey(const ValueKey('desktop-nav-0')));
       }
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       await _capture(tester, captureKey, '${layout.$1}-today');
       if (compact) {
         await tester.tap(find.byKey(const ValueKey('menval-wordmark')));
-        await tester.pumpAndSettle();
-        await tester.scrollUntilVisible(
-          find.widgetWithText(ListTile, 'تمرکز'),
-          80,
-          scrollable: find
-              .descendant(
-                of: find.byType(Drawer),
-                matching: find.byType(Scrollable),
-              )
-              .first,
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(find.widgetWithText(ListTile, 'تمرکز').last);
       } else {
-        await tester.tap(find.widgetWithText(ListTile, 'تمرکز').first);
+        await tester.tap(find.byTooltip('ابزارها و پروژه‌ها'));
       }
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.widgetWithText(ListTile, 'تمرکز'),
+        80,
+        scrollable: find
+            .descendant(
+              of: find.byType(Drawer),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ListTile, 'تمرکز'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       await _capture(tester, captureKey, '${layout.$1}-focus');

@@ -27,7 +27,7 @@ Text uses bundled Vazirmatn, Persian-first RTL, and wraps or truncates safely.
 ## Palette
 
 Current light: ground `#F1EDE9`, surface `#F2EEEB`, well `#EAE5E0`, ink
-`#34332F`, muted `#706D66`, primary `#5A564E`, light `#FFFDFA`, shade `#D2CCC6`.
+`#34332F`, muted `#6C6962`, primary `#5A564E`, light `#FFFDFA`, shade `#D2CCC6`.
 Current dark: ground `#272724`, surface `#2D2D29`, well `#242520`, ink
 `#EEECE5`, muted `#B4B1A8`, primary `#DDD8CB`, light `#3B3C35`, shade `#191A17`.
 Errors and task priorities retain distinct accessible semantic colors.
@@ -37,8 +37,8 @@ reserved tokens do not add an appearance setting or alter the current palette.
 
 ## Desktop composition
 
-A right sidebar keeps the Menval wordmark, destinations, projects and account
-reachable. Search sits at the top left; appearance is beside it. The rail is 208px
+A flat right sidebar shows the Menval wordmark and three main destinations.
+Projects, extra planning tools and account actions stay reachable in the tools drawer. Search sits at the top left; appearance is beside it. The rail is 208px
 (or 176px on the smaller desktop), main content has generous side gutters and a
 1160px maximum width. Content never stretches to the viewport edges.
 
@@ -66,8 +66,8 @@ Keyboard and large-text layouts must keep capture and remaining content usable.
 ## Habits and calendar
 
 Habit rows are compact 52px rows with names kept visible while history scrolls.
-Ranges are 7, 14 or 30 actual local calendar days ending today. Switching ranges never
-changes the date of a stored check-in. Boolean four-state and numeric habits,
+History shows actual dated check-ins with synchronized scrolling. The owner removed
+the 7/14/30 selector; history navigation never changes a stored check-in date. Boolean four-state and numeric habits,
 reordering, filters and detail editing remain available.
 
 The week has seven equal day columns, Saturday-first in Persian settings, and

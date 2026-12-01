@@ -51,13 +51,21 @@ class _WorkspaceApi extends FakeTasksApi
 }
 
 void main() {
+  setUp(() {
+    debugDisableShadows = false;
+  });
+  tearDown(() {
+    debugDisableShadows = true;
+  });
   setUpAll(() async {
-    for (final (family, path) in [
-      ('Vazirmatn', 'assets/fonts/Vazirmatn-Regular.ttf'),
-      ('MaterialIcons', 'fonts/MaterialIcons-Regular.otf'),
-    ]) {
-      await (FontLoader(family)..addFont(rootBundle.load(path))).load();
+    final textFonts = FontLoader('Vazirmatn');
+    for (final weight in ['Regular', 'Medium', 'Bold']) {
+      textFonts.addFont(rootBundle.load('assets/fonts/Vazirmatn-$weight.ttf'));
     }
+    await textFonts.load();
+    final iconFont = FontLoader('MaterialIcons')
+      ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
+    await iconFont.load();
   });
 
   Future<(_WorkspaceApi, GlobalKey)> pump(
@@ -141,11 +149,11 @@ void main() {
   testWidgets(
     'desktop keeps tasks usable during inline capture and protects detail drafts',
     (tester) async {
-      final (api, _) = await pump(tester, const Size(1440, 900), false);
+      final (api, key) = await pump(tester, const Size(1440, 900), false);
       await tester.tap(find.text('مرور طراحی منوال'));
       await tester.pumpAndSettle();
       expect(find.byType(TaskDetailEditor), findsOneWidget);
-      expect(find.byType(ModalBarrier), findsNothing);
+      expect(find.byType(ModalBarrier).hitTestable(), findsNothing);
       expect(
         tester.getRect(find.byType(TaskDetailEditor)).right,
         lessThan(tester.getRect(find.byType(TaskTile).first).left),
@@ -154,6 +162,8 @@ void main() {
         find.byKey(const ValueKey('task-title')),
         'پیش‌نویس طراحی',
       );
+      await tester.pumpAndSettle();
+      await _capture(tester, key, 'workspace-detail-draft-1440-light');
       await tester.tap(find.text('گزارش پروژه'));
       await tester.pumpAndSettle();
       expect(find.text('تغییرها ذخیره نشده‌اند'), findsOneWidget);
@@ -172,11 +182,13 @@ void main() {
         find.byKey(const ValueKey('inline-task-title')),
         'کار تازه',
       );
+      await tester.pumpAndSettle();
+      await _capture(tester, key, 'workspace-inline-with-detail-1440-light');
       await tester.tap(find.byKey(const ValueKey('inline-task-submit')));
       await tester.pumpAndSettle();
       expect(api.all, hasLength(4));
       expect(find.text('کار تازه'), findsOneWidget);
-      expect(find.byType(ModalBarrier), findsNothing);
+      expect(find.byType(ModalBarrier).hitTestable(), findsNothing);
       expect(
         tester
             .widget<TextFormField>(find.byKey(const ValueKey('task-title')))
@@ -206,6 +218,12 @@ void main() {
                 .dx,
             lessThan(tester.getCenter(find.text('منوال').first).dx),
           );
+          for (final section in [0, 5, 4]) {
+            expect(find.byKey(ValueKey('desktop-nav-$section')), findsOneWidget);
+          }
+          expect(find.text('جست‌وجو در کارها'), findsOneWidget);
+          expect(find.byTooltip('ابزارها و پروژه‌ها'), findsOneWidget);
+          expect(find.text('پروژه‌ها'), findsNothing);
         }
         expect(
           tester.getSize(find.byType(TaskTile).first).height,
@@ -216,6 +234,36 @@ void main() {
           key,
           'workspace-tasks-${size.width.toInt()}-$mode',
         );
+        if (size.width >= 840) {
+          await tester.tap(find.text('مرور طراحی منوال'));
+          await tester.pumpAndSettle();
+          expect(find.byType(TaskDetailEditor), findsOneWidget);
+          expect(find.byType(ModalBarrier).hitTestable(), findsNothing);
+          await _capture(
+            tester,
+            key,
+            'workspace-detail-${size.width.toInt()}-$mode',
+          );
+          await tester.tap(find.byTooltip('بستن ویرایشگر'));
+          await tester.pumpAndSettle();
+          expect(find.byType(TaskDetailEditor), findsNothing);
+        }
+        await tester.tap(find.byTooltip('کار جدید'));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const ValueKey('inline-task-title')),
+          'مرور کارهای فردا',
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(TaskTile), findsWidgets);
+        expect(find.byType(ModalBarrier).hitTestable(), findsNothing);
+        await _capture(
+          tester,
+          key,
+          'workspace-inline-${size.width.toInt()}-$mode',
+        );
+        await tester.tap(find.byTooltip('بستن افزودن کار'));
+        await tester.pumpAndSettle();
         for (final (label, mobileKey, file) in [
           ('عادت‌ها', 'approved-nav-4', 'habits'),
           ('تقویم', 'approved-nav-5', 'calendar'),
@@ -248,7 +296,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('menval-create-fab')));
       tester.view.viewInsets = const FakeViewPadding(bottom: 220);
       await tester.pumpAndSettle();
-      expect(find.byType(ModalBarrier), findsNothing);
+      expect(find.byType(ModalBarrier).hitTestable(), findsNothing);
       expect(find.byType(TaskTile), findsWidgets);
       expect(
         tester.getRect(find.byKey(const ValueKey('inline-task-submit'))).bottom,

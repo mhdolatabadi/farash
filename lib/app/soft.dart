@@ -23,7 +23,7 @@ abstract final class Soft {
     return [
       BoxShadow(
         color: p.softShade,
-        offset: Offset(depth, depth),
+        offset: Offset(depth, depth + 1),
         blurRadius: depth * 2.4,
       ),
       BoxShadow(
@@ -76,7 +76,9 @@ class SoftTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(radius),
-      side: color == null ? Soft.hairline(context) : BorderSide.none,
+      side: color == null
+          ? BorderSide(color: MenvalPaletteColors.of(context).softLight)
+          : BorderSide.none,
     );
     return DecoratedBox(
       decoration: ShapeDecoration(

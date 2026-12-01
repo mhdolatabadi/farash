@@ -5,13 +5,13 @@ calendars. Google calendar connections retain their read-only scopes.
 
 `/api/v1/events` lists, creates, updates and soft-deletes events. The authenticated
 owner is applied to every query, including retry lookups and restoration. Foreign
-IDs return404. Mutations are rate-limited; responses are private/no-store.
+IDs return 404. Mutations are rate-limited; responses are private/no-store.
 
-Titles are trimmed and contain1–200 Unicode characters. Start/end must be RFC3339
+Titles are trimmed and contain 1–200 Unicode characters. Start/end must be RFC3339
 instants with an offset; the end is strictly later than the start. Years are
 2000–2200, spans at most seven days, and the IANA timezone must be recognized.
-List windows have exclusive end bounds and are at most93 days; events crossing the
-start of the window are included. More than1000 results returns an explicit limit
+List windows have exclusive end bounds and are at most 93 days; events crossing the
+start of the window are included. More than 1000 results returns an explicit limit
 error instead of silently hiding events.
 
 Creation carries a stable request key. A lost response can replay the same create

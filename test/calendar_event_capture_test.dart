@@ -13,8 +13,12 @@ import 'package:menval/features/calendar/week_time_grid.dart';
 import 'package:menval/features/tasks/data/task.dart';
 import 'support/fake_calendar_events_api.dart';
 
-Future<void> pumpCalendar(WidgetTester tester, FakeCalendarEventsApi api,
-    {Size size = const Size(1280, 900), double textScale = 1}) async {
+Future<void> pumpCalendar(
+  WidgetTester tester,
+  FakeCalendarEventsApi api, {
+  Size size = const Size(1280, 900),
+  double textScale = 1,
+}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -24,24 +28,35 @@ Future<void> pumpCalendar(WidgetTester tester, FakeCalendarEventsApi api,
   final settings = CalendarSettings();
   addTearDown(controller.dispose);
   addTearDown(settings.dispose);
-  await tester.pumpWidget(MaterialApp(
-    theme: MenvalTheme.light(),
-    locale: const Locale('fa'),
-    supportedLocales: const [Locale('fa')],
-    localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    builder: (context, child) => MediaQuery(
-      data: MediaQuery.of(context).copyWith(
-        textScaler: TextScaler.linear(textScale),
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: MenvalTheme.light(),
+      locale: const Locale('fa'),
+      supportedLocales: const [Locale('fa')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(
+          context,
+        ).copyWith(textScaler: TextScaler.linear(textScale)),
+        child: child!,
       ),
-      child: child!,
+      home: CalendarScope(
+        settings: settings,
+        child: TaskCalendarView(
+          events: controller,
+          now: () => DateTime(2026, 11, 23, 9),
+          loadTasks: (from, to) async => [
+            Task(
+              id: 'task',
+              projectId: 'inbox',
+              title: 'کار مستقل',
+              due: TaskDue.onDay(DateTime(2026, 11, 23)),
+            ),
+          ],
+        ),
+      ),
     ),
-    home: CalendarScope(settings: settings, child: TaskCalendarView(
-      events: controller,
-      now: () => DateTime(2026, 11, 23, 9),
-      loadTasks: (from, to) async => [Task(id: 'task', projectId: 'inbox',
-        title: 'کار مستقل', due: TaskDue.onDay(DateTime(2026, 11, 23)))],
-    )),
-  ));
+  );
   await tester.pumpAndSettle();
 }
 
@@ -67,39 +82,64 @@ void expectVisibleWeek(WidgetTester tester, {required double bottom}) {
   final hour = tester.getRect(find.text('۰۸:۰۰'));
   expect(hour.left, greaterThanOrEqualTo(grid.left));
   expect(hour.right, lessThanOrEqualTo(days.last.left));
-  expect(tester.getRect(find.text('تمام‌روز')).right,
-      lessThanOrEqualTo(days.last.left));
+  expect(
+    tester.getRect(find.text('تمام‌روز')).right,
+    lessThanOrEqualTo(days.last.left),
+  );
 }
 
 void main() {
-  testWidgets('inline creation keeps calendar visible and accepts Persian times', (tester) async {
-    final api = FakeCalendarEventsApi();
-    await pumpCalendar(tester, api);
-    await tester.tap(find.byTooltip('رویداد جدید'));
-    await tester.pumpAndSettle();
-    expect(find.byType(CalendarEventComposer), findsOneWidget);
-    expect(find.byType(WeekTimeGrid), findsOneWidget);
-    expect(find.byType(Dialog), findsNothing);
-    expect(find.text('کار مستقل'), findsOneWidget);
-    await tester.enterText(find.byKey(const ValueKey('event-title')), 'جلسه تازه');
-    await tester.enterText(find.byKey(const ValueKey('event-start')), '۰۹:۳۰');
-    await tester.enterText(find.byKey(const ValueKey('event-end')), '۱۰:۳۰');
-    await tester.tap(find.byTooltip('ذخیرهٔ رویداد'));
-    await tester.pumpAndSettle();
-    expect(api.rows, hasLength(1));
-    expect(DateTime.parse(api.rows.single['start_at'] as String).toLocal().hour, 9);
-    expect(DateTime.parse(api.rows.single['start_at'] as String).toLocal().minute, 30);
-    expect(find.byType(CalendarEventComposer), findsNothing);
-    expect(find.text('کار مستقل'), findsOneWidget);
-    expect(find.byKey(const ValueKey('week-event-event-1-2')), findsOneWidget);
-  });
+  testWidgets(
+    'inline creation keeps calendar visible and accepts Persian times',
+    (tester) async {
+      final api = FakeCalendarEventsApi();
+      await pumpCalendar(tester, api);
+      await tester.tap(find.byTooltip('رویداد جدید'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CalendarEventComposer), findsOneWidget);
+      expect(find.byType(WeekTimeGrid), findsOneWidget);
+      expect(find.byType(Dialog), findsNothing);
+      expect(find.text('کار مستقل'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const ValueKey('event-title')),
+        'جلسه تازه',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('event-start')),
+        '۰۹:۳۰',
+      );
+      await tester.enterText(find.byKey(const ValueKey('event-end')), '۱۰:۳۰');
+      await tester.tap(find.byTooltip('ذخیرهٔ رویداد'));
+      await tester.pumpAndSettle();
+      expect(api.rows, hasLength(1));
+      expect(
+        DateTime.parse(api.rows.single['start_at'] as String).toLocal().hour,
+        9,
+      );
+      expect(
+        DateTime.parse(api.rows.single['start_at'] as String).toLocal().minute,
+        30,
+      );
+      expect(find.byType(CalendarEventComposer), findsNothing);
+      expect(find.text('کار مستقل'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('week-event-event-1-2')),
+        findsOneWidget,
+      );
+    },
+  );
 
-  testWidgets('failed create preserves draft and retries without duplication', (tester) async {
+  testWidgets('failed create preserves draft and retries without duplication', (
+    tester,
+  ) async {
     final api = FakeCalendarEventsApi();
     await pumpCalendar(tester, api);
     await tester.tap(find.byTooltip('رویداد جدید'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const ValueKey('event-title')), 'عنوان محفوظ');
+    await tester.enterText(
+      find.byKey(const ValueKey('event-title')),
+      'عنوان محفوظ',
+    );
     await tester.enterText(find.byKey(const ValueKey('event-end')), '08:00');
     await tester.tap(find.byTooltip('ذخیرهٔ رویداد'));
     await tester.pumpAndSettle();
@@ -117,7 +157,9 @@ void main() {
     expect(find.byType(CalendarEventComposer), findsNothing);
   });
 
-  testWidgets('event opens inline for edit and deletion offers undo', (tester) async {
+  testWidgets('event opens inline for edit and deletion offers undo', (
+    tester,
+  ) async {
     final api = FakeCalendarEventsApi();
     await pumpCalendar(tester, api);
     await tester.tap(find.byTooltip('رویداد جدید'));
@@ -128,7 +170,10 @@ void main() {
     final event = find.byKey(const ValueKey('week-event-event-1-2'));
     await tester.tap(event);
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const ValueKey('event-title')), 'جلسه اصلاح‌شده');
+    await tester.enterText(
+      find.byKey(const ValueKey('event-title')),
+      'جلسه اصلاح‌شده',
+    );
     await tester.tap(find.byTooltip('ذخیرهٔ رویداد'));
     await tester.pumpAndSettle();
     expect(api.rows.single['title'], 'جلسه اصلاح‌شده');
@@ -142,27 +187,31 @@ void main() {
     expect(event, findsOneWidget);
   });
 
-  testWidgets('narrow inline editor keeps seven days visible without overflow', (tester) async {
-    final api = FakeCalendarEventsApi();
-    await pumpCalendar(tester, api, size: const Size(320, 740));
-    await tester.tap(find.byTooltip('رویداد جدید'));
-    await tester.pumpAndSettle();
-    expect(find.byType(WeekTimeGrid), findsOneWidget);
-    expect(find.byKey(const ValueKey('event-title')), findsOneWidget);
-    expectVisibleWeek(tester, bottom: 740);
-    expect(tester.takeException(), isNull);
-    api.failNext = const ApiException('offline');
-    await tester.enterText(find.byKey(const ValueKey('event-title')), 'تست');
-    await tester.tap(find.byTooltip('ذخیرهٔ رویداد'));
-    await tester.pumpAndSettle();
-    expectVisibleWeek(tester, bottom: 740);
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'narrow inline editor keeps seven days visible without overflow',
+    (tester) async {
+      final api = FakeCalendarEventsApi();
+      await pumpCalendar(tester, api, size: const Size(320, 740));
+      await tester.tap(find.byTooltip('رویداد جدید'));
+      await tester.pumpAndSettle();
+      expect(find.byType(WeekTimeGrid), findsOneWidget);
+      expect(find.byKey(const ValueKey('event-title')), findsOneWidget);
+      expectVisibleWeek(tester, bottom: 740);
+      expect(tester.takeException(), isNull);
+      api.failNext = const ApiException('offline');
+      await tester.enterText(find.byKey(const ValueKey('event-title')), 'تست');
+      await tester.tap(find.byTooltip('ذخیرهٔ رویداد'));
+      await tester.pumpAndSettle();
+      expectVisibleWeek(tester, bottom: 740);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
-  testWidgets('large text and keyboard keep inline controls and week visible', (tester) async {
+  testWidgets('large text and keyboard keep inline controls and week visible', (
+    tester,
+  ) async {
     final api = FakeCalendarEventsApi();
-    await pumpCalendar(tester, api,
-        size: const Size(320, 900), textScale: 2);
+    await pumpCalendar(tester, api, size: const Size(320, 900), textScale: 2);
     await tester.tap(find.byTooltip('رویداد جدید'));
     await tester.pumpAndSettle();
     tester.view.viewInsets = const FakeViewPadding(bottom: 220);

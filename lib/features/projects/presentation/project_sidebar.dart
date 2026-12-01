@@ -575,6 +575,8 @@ class _SectionTitle extends StatelessWidget {
     final muted = theme.colorScheme.onSurfaceVariant;
     final name = Text(
       title,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
       style: theme.textTheme.labelMedium?.copyWith(
         color: muted,
         fontWeight: FontWeight.w600,
@@ -592,7 +594,7 @@ class _SectionTitle extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              name,
+              Flexible(child: name),
               const SizedBox(width: 2),
               AnimatedRotation(
                 turns: open
