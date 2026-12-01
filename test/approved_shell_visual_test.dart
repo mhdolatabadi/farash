@@ -257,7 +257,6 @@ void main() {
       });
     }
   }
-
 }
 
 Future<void> _capture(WidgetTester tester, GlobalKey key, String name) async {
