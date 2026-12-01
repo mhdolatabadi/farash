@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:menval/core/settings/theme_preferences.dart';
+
 import 'package:menval/app/app_configuration.dart';
 import 'package:menval/features/focus/focus_session_storage.dart';
 import 'package:menval/features/calendar/task_calendar_view.dart';
@@ -1230,6 +1232,77 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
+  Widget _desktopSearch() {
+    final preferences = ThemePreferencesScope.maybeOf(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Row(
+      textDirection: TextDirection.ltr,
+      children: [
+        if (widget.tasksApi case final SearchApi api)
+          SizedBox(width: 248, child: _SearchField(onTap: () => _openSearch(api))),
+        if (preferences != null) ...[
+          const SizedBox(width: 16),
+          SoftTile(
+            padding: EdgeInsets.zero,
+            radius: 24,
+            depth: 3,
+            child: IconButton(
+              tooltip: dark ? 'تم روشن' : 'تم تاریک',
+              icon: Icon(dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
+              onPressed: () => preferences.setMode(dark ? ThemeMode.light : ThemeMode.dark),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _desktopRail(double width) => Container(
+    width: width,
+    decoration: BoxDecoration(
+      border: BorderDirectional(end: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
+    ),
+    padding: const EdgeInsets.fromLTRB(14, 26, 14, 24),
+    child: Column(
+      children: [
+        const _Brand(),
+        const SizedBox(height: 40),
+        for (final (section, label, icon) in [
+          (0, 'کارها', Icons.format_list_bulleted_rounded),
+          (5, 'تقویم', Icons.calendar_month_outlined),
+          (4, 'عادت‌ها', Icons.check_circle_outline),
+        ])
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: _desktopDestination(section, label, icon),
+          ),
+        const Spacer(),
+        IconButton(
+          tooltip: 'ابزارها و پروژه‌ها',
+          icon: const Icon(Icons.more_horiz_rounded),
+          onPressed: () => _scaffoldKey.currentState?.openDrawer(),
+        ),
+      ],
+    ),
+  );
+
+  Widget _desktopDestination(int section, String label, IconData icon) {
+    final selected = section == 0 ? _section == 0 || _section == 1 : _section == section;
+    final tile = ListTile(
+      key: ValueKey('desktop-nav-$section'),
+      minTileHeight: 48,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+      minLeadingWidth: 20,
+      leading: Icon(icon, size: 20),
+      title: Text(label, maxLines: 1),
+      selected: selected,
+      selectedColor: Theme.of(context).colorScheme.onSurface,
+      selectedTileColor: Colors.transparent,
+      onTap: section == 4 && _habits == null ? null : () => _switchSection(section),
+    );
+    return selected ? SoftWell(radius: 12, padding: EdgeInsets.zero, child: tile) : tile;
+  }
+
   Widget _sidebar() => ProjectSidebar(
     controller: widget.projects,
     selectedId: _section == 1 && _view == null && _labelId == null
@@ -1584,33 +1657,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             }
             return Scaffold(
               key: _scaffoldKey,
+              drawer: Drawer(
+                backgroundColor: Soft.ground(context),
+                child: _sidebar(),
+              ),
               bottomNavigationBar: _captureBar(),
               body: SafeArea(
                 child: Row(
                   children: [
-                    // The sidebar is one raised panel floating on the
-                    // ground, like the page's tiles.
-                    Padding(
-                      padding: const EdgeInsetsDirectional.fromSTEB(
-                        Space.md,
-                        Space.md,
-                        0,
-                        Space.md,
-                      ),
-                      child: SizedBox(
-                        width: 260,
-                        child: Panel(
-                          radius: 18,
-                          child: ListenableBuilder(
-                            listenable: _focus,
-                            builder: (context, _) => _sidebar(),
-                          ),
-                        ),
-                      ),
-                    ),
+                    _desktopRail(constraints.maxWidth < 1100 ? 176 : 208),
                     Expanded(
                       child: Column(
                         children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(32, 26, 32, 24),
+                            child: _desktopSearch(),
+                          ),
                           if (_tracker != null)
                             ActiveTimeBar(
                               tracker: _tracker,

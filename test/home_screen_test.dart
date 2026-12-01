@@ -37,6 +37,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    if (size.width >= sidebarBreakpoint) {
+      await tester.tap(find.byTooltip('ابزارها و پروژه‌ها'));
+      await tester.pumpAndSettle();
+    }
   }
 
   Future<void> openCompact(WidgetTester tester, String label) async {
@@ -119,7 +123,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.byType(Drawer), findsNothing);
+    expect(find.byType(Drawer), findsOneWidget);
   });
 
   testWidgets('an empty name is refused before calling the API', (
@@ -194,12 +198,12 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('wide screens keep the sidebar open', (tester) async {
+  testWidgets('desktop tools retain access to project navigation', (tester) async {
     await pumpHome(tester, size: const Size(1200, 800));
     await projects.create(name: 'Work', color: '#2563eb');
     await tester.pumpAndSettle();
 
-    expect(find.byType(Drawer), findsNothing);
+    expect(find.byType(Drawer), findsOneWidget);
     expect(find.text('Work'), findsOneWidget);
 
     await tester.tap(find.text('Work'));
@@ -216,6 +220,8 @@ void main() {
     await tester.tap(find.text('Work'));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.byTooltip('ابزارها و پروژه‌ها'));
+    await tester.pumpAndSettle();
     await tester.tap(
       find.descendant(
         of: find.byKey(ValueKey('tree-${work.id}')),

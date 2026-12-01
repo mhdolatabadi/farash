@@ -72,6 +72,8 @@ void main() {
     expect(find.byType(DueTasksView), findsOneWidget);
     expect(find.text('۷ روز آینده'), findsWidgets);
 
+    await tester.tap(find.byTooltip('ابزارها و پروژه‌ها'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('حساب و تنظیمات'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('صفحهٔ آغاز'));

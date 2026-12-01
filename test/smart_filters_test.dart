@@ -100,6 +100,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('ابزارها و پروژه‌ها'));
+    await tester.pumpAndSettle();
     expect(find.text('فیلترها'), findsOneWidget);
     // The compact shell can place the saved filter below the visible fold.
     // Scroll it into the hit-testable viewport before exercising navigation.
