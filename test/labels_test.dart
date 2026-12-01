@@ -72,7 +72,9 @@ void main() {
     expect(find.text('@تلفن'), findsWidgets);
     // Creating opens the label's page; go back to the Inbox.
     expect(find.byType(DueTasksView), findsOneWidget);
-    await tester.tap(find.text('صندوق ورودی').first);
+    await tester.tap(find.byTooltip('ابزارها و پروژه‌ها'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'صندوق ورودی'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Call mom'));

@@ -1239,7 +1239,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       textDirection: TextDirection.ltr,
       children: [
         if (widget.tasksApi case final SearchApi api)
-          SizedBox(width: 248, child: _SearchField(onTap: () => _openSearch(api))),
+          SizedBox(
+            width: 248,
+            child: _SearchField(height: 48, onTap: () => _openSearch(api)),
+          ),
         if (preferences != null) ...[
           const SizedBox(width: 16),
           SoftTile(
@@ -1248,8 +1251,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             depth: 3,
             child: IconButton(
               tooltip: dark ? 'تم روشن' : 'تم تاریک',
-              icon: Icon(dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
-              onPressed: () => preferences.setMode(dark ? ThemeMode.light : ThemeMode.dark),
+              icon: Icon(
+                dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+              ),
+              onPressed: () => preferences.setMode(
+                dark ? ThemeMode.light : ThemeMode.dark,
+              ),
             ),
           ),
         ],
@@ -1260,23 +1267,34 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Widget _desktopRail(double width) => Container(
     width: width,
     decoration: BoxDecoration(
-      border: BorderDirectional(end: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
+      border: BorderDirectional(
+        end: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+      ),
     ),
-    padding: const EdgeInsets.fromLTRB(14, 26, 14, 24),
+    padding: const EdgeInsets.fromLTRB(14, 26, 14, 16),
     child: Column(
       children: [
-        const _Brand(),
-        const SizedBox(height: 40),
-        for (final (section, label, icon) in [
-          (0, 'کارها', Icons.format_list_bulleted_rounded),
-          (5, 'تقویم', Icons.calendar_month_outlined),
-          (4, 'عادت‌ها', Icons.check_circle_outline),
-        ])
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: _desktopDestination(section, label, icon),
+        Expanded(
+          child: SingleChildScrollView(
+            primary: false,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const _Brand(),
+                const SizedBox(height: 40),
+                for (final (section, label, icon) in [
+                  (0, 'کارها', Icons.format_list_bulleted_rounded),
+                  (5, 'تقویم', Icons.calendar_month_outlined),
+                  (4, 'عادت‌ها', Icons.check_circle_outline),
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: _desktopDestination(section, label, icon),
+                  ),
+              ],
+            ),
           ),
-        const Spacer(),
+        ),
         IconButton(
           tooltip: 'ابزارها و پروژه‌ها',
           icon: const Icon(Icons.more_horiz_rounded),
@@ -1287,7 +1305,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   );
 
   Widget _desktopDestination(int section, String label, IconData icon) {
-    final selected = section == 0 ? _section == 0 || _section == 1 : _section == section;
+    final selected = section == 0
+        ? _section == 0 || _section == 1
+        : _section == section;
     final tile = ListTile(
       key: ValueKey('desktop-nav-$section'),
       minTileHeight: 48,
@@ -1298,9 +1318,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       selected: selected,
       selectedColor: Theme.of(context).colorScheme.onSurface,
       selectedTileColor: Colors.transparent,
-      onTap: section == 4 && _habits == null ? null : () => _switchSection(section),
+      onTap: section == 4 && _habits == null
+          ? null
+          : () => _switchSection(section),
     );
-    return selected ? SoftWell(radius: 12, padding: EdgeInsets.zero, child: tile) : tile;
+    return selected
+        ? SoftWell(radius: 12, padding: EdgeInsets.zero, child: tile)
+        : tile;
   }
 
   Widget _sidebar() => ProjectSidebar(
@@ -1659,9 +1683,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               key: _scaffoldKey,
               drawer: Drawer(
                 backgroundColor: Soft.ground(context),
-                child: _sidebar(),
+                child: ListenableBuilder(
+                  listenable: _focus,
+                  builder: (context, _) => _sidebar(),
+                ),
               ),
-              bottomNavigationBar: _captureBar(),
+              bottomNavigationBar:
+                  content is ProjectTasksView || content is ProjectWorkspace
+                  ? null
+                  : _captureBar(),
               body: SafeArea(
                 child: Row(
                   children: [
@@ -1858,9 +1888,10 @@ class _AccountRow extends StatelessWidget {
 
 /// Search as a field sunk into the ground; it opens the search page.
 class _SearchField extends StatelessWidget {
-  const _SearchField({required this.onTap});
+  const _SearchField({required this.onTap, this.height = 40});
 
   final VoidCallback onTap;
+  final double height;
 
   @override
   Widget build(BuildContext context) {
@@ -1879,7 +1910,7 @@ class _SearchField extends StatelessWidget {
           child: InkWell(
             onTap: onTap,
             child: SizedBox(
-              height: 40,
+              height: height,
               child: Row(
                 children: [
                   const SizedBox(width: 12),

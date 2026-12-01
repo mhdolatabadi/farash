@@ -106,6 +106,8 @@ void main() {
         );
       },
     );
+    await tester.tap(find.byTooltip('ابزارها و پروژه‌ها'));
+    await tester.pumpAndSettle();
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('view-today')),
