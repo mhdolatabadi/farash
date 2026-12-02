@@ -39,6 +39,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> openDesktopTools(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('ابزارها و پروژه‌ها'));
+    await tester.pumpAndSettle();
+  }
+
   Future<void> openCompact(WidgetTester tester, String label) async {
     if (label == 'امروز') {
       await tester.tap(find.byKey(const ValueKey('approved-nav-0')));
@@ -74,6 +79,7 @@ void main() {
     tester,
   ) async {
     await pumpHome(tester, size: const Size(1200, 800));
+    await openDesktopTools(tester);
     final semantics = tester.ensureSemantics();
     // Android reads the tooltip as the button's name only while the
     // avatar's initial stays out of the label.
@@ -170,17 +176,8 @@ void main() {
     tester,
   ) async {
     await pumpHome(tester, size: const Size(1200, 800));
-    await tester.tap(find.byKey(const ValueKey('compact-navigation')));
-    await tester.pumpAndSettle();
-
-    // No time-tracking API is configured for this test account.
+    await openDesktopTools(tester);
     expect(find.text('زمان‌ها'), findsNothing);
-    expect(find.text('بخش‌های بیشتر'), findsOneWidget);
-
-    await tester.tap(find.text('بخش‌های بیشتر'));
-    await tester.pumpAndSettle();
-    // The overflow entry opens the project drawer; its account action is a
-    // tooltip on a scrollable footer, not a visible Text widget.
     expect(find.text('صندوق ورودی'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
@@ -194,12 +191,19 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('wide screens keep the sidebar open', (tester) async {
+  testWidgets('desktop tools retain access to project navigation', (
+    tester,
+  ) async {
     await pumpHome(tester, size: const Size(1200, 800));
     await projects.create(name: 'Work', color: '#2563eb');
     await tester.pumpAndSettle();
 
-    expect(find.byType(Drawer), findsNothing);
+    expect(find.text('Work'), findsNothing);
+    for (final section in [0, 4, 5]) {
+      expect(find.byKey(ValueKey('desktop-nav-$section')), findsOneWidget);
+    }
+    await openDesktopTools(tester);
+    expect(find.byType(Drawer), findsOneWidget);
     expect(find.text('Work'), findsOneWidget);
 
     await tester.tap(find.text('Work'));
@@ -213,9 +217,12 @@ void main() {
     await pumpHome(tester, size: const Size(1200, 800));
     final work = await projects.create(name: 'Work', color: '#2563eb');
     await tester.pumpAndSettle();
+    await openDesktopTools(tester);
     await tester.tap(find.text('Work'));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.byTooltip('ابزارها و پروژه‌ها'));
+    await tester.pumpAndSettle();
     await tester.tap(
       find.descendant(
         of: find.byKey(ValueKey('tree-${work.id}')),
@@ -257,6 +264,7 @@ void main() {
     tester,
   ) async {
     await pumpHome(tester, size: const Size(1200, 800));
+    await openDesktopTools(tester);
 
     await tester.tap(find.byTooltip('گزینه‌های پروژه').first);
     await tester.pumpAndSettle();
