@@ -438,27 +438,30 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             constraints: BoxConstraints(
               maxHeight: constraints.maxHeight * 0.45,
             ),
-            child: Offstage(
-              offstage: !_captureVisible || (_section != 0 && _section != 1),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                child: Center(
-                  heightFactor: 1,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 720),
-                    child: InlineTaskComposer(
-                      key: _composerKey,
-                      session: _inlineSession!,
-                      projectName: _captureProject!.displayName,
-                      defaultDay: _captureDay,
-                      onCreated: (_) {
-                        _refreshCount();
-                        setState(() => _captureRevision++);
-                      },
-                      onClose: () {
-                        _composerKey.currentState?.unfocus();
-                        setState(() => _captureVisible = false);
-                      },
+            child: ExcludeFocus(
+              excluding: !_captureVisible || (_section != 0 && _section != 1),
+              child: Offstage(
+                offstage: !_captureVisible || (_section != 0 && _section != 1),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  child: Center(
+                    heightFactor: 1,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 720),
+                      child: InlineTaskComposer(
+                        key: _composerKey,
+                        session: _inlineSession!,
+                        projectName: _captureProject!.displayName,
+                        defaultDay: _captureDay,
+                        onCreated: (_) {
+                          _refreshCount();
+                          setState(() => _captureRevision++);
+                        },
+                        onClose: () {
+                          _composerKey.currentState?.unfocus();
+                          setState(() => _captureVisible = false);
+                        },
+                      ),
                     ),
                   ),
                 ),

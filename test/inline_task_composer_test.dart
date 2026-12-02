@@ -104,6 +104,15 @@ void main() {
         await tester.tap(find.byTooltip('بستن افزودن کار'));
         await tester.pumpAndSettle();
         expect(field, findsNothing);
+        final hiddenField = find.byKey(
+          const ValueKey('inline-task-title'),
+          skipOffstage: false,
+        );
+        expect(
+          tester.widget<TextField>(hiddenField).focusNode!.canRequestFocus,
+          isFalse,
+        );
+        expect(tester.testTextInput.isVisible, isFalse);
         await tester.tap(find.byKey(const ValueKey('menval-create-fab')));
         await tester.pumpAndSettle();
         expect(

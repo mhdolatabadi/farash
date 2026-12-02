@@ -44,7 +44,7 @@ class InlineTaskComposerState extends State<InlineTaskComposer> {
   bool get isBusy => _busy;
 
   void focus() => _focus.requestFocus();
-  void unfocus() => _focus.unfocus();
+  void unfocus() => FocusScope.of(context).unfocus();
 
   @override
   void didUpdateWidget(covariant InlineTaskComposer oldWidget) {

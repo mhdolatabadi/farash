@@ -373,7 +373,7 @@ void main() {
   testWidgets(
     'focus primary action stays visible beside the floating capture control',
     (tester) async {
-      await pumpHome(tester, size: const Size(400, 844));
+      await pumpHome(tester, size: const Size(393, 830));
       await openCompact(tester, 'تمرکز');
       final start = find.text('شروع تمرکز');
       expect(start.hitTestable(), findsOneWidget);
