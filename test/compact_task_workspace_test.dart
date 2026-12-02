@@ -176,8 +176,9 @@ void main() {
       final check = find.bySemanticsLabel('انجام «$title»، اولویت ۱');
       expect(tester.getSize(check).shortestSide, greaterThanOrEqualTo(48));
       expect(find.byType(TaskDateLabels), findsOneWidget);
-      if (width == 320)
+      if (width == 320) {
         await _capture(tester, capture, 'compact-task-mobile-2x');
+      }
       await tester.tap(check);
       await tester.pumpAndSettle();
       expect(api.byTitle(title).isCompleted, isTrue);

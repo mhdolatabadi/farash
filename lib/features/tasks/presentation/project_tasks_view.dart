@@ -111,7 +111,11 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
       widget.layouts ?? ProjectLayouts(store: SecureCalendarSettingsStore());
   ProjectLayout _layout = ProjectLayout.list;
 
-  void _setLayout(ProjectLayout layout) {
+  Future<void> _setLayout(ProjectLayout layout) async {
+    if (!await (_editorKey.currentState?.canLeave() ?? Future.value(true)) ||
+        !mounted) {
+      return;
+    }
     setState(() {
       _layout = layout;
       _editingTask = null;
