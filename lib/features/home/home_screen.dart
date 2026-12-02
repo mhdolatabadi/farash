@@ -518,8 +518,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Widget _captureSurface({required bool embedded, required Widget child}) =>
       embedded
-          ? SoftTile(radius: 12, depth: 3, padding: const EdgeInsets.all(8), child: child)
-          : SoftWell(radius: 12, padding: const EdgeInsets.all(8), child: child);
+      ? SoftTile(
+          radius: 12,
+          depth: 3,
+          padding: const EdgeInsets.all(8),
+          child: child,
+        )
+      : SoftWell(radius: 12, padding: const EdgeInsets.all(8), child: child);
 
   Widget _captureBar({bool embedded = false}) => Padding(
     padding: embedded
@@ -602,11 +607,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     radius: 24,
     depth: 3,
     padding: EdgeInsets.zero,
-    child: MenvalIconButton(
-      tooltip: tooltip,
-      icon: icon,
-      onPressed: onPressed,
-    ),
+    child: MenvalIconButton(tooltip: tooltip, icon: icon, onPressed: onPressed),
   );
 
   Widget _desktopTopbar() {
@@ -668,7 +669,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ],
         if (preferences != null)
           _desktopRoundButton(
-            tooltip: theme.brightness == Brightness.dark ? 'تم روشن' : 'تم تاریک',
+            tooltip: theme.brightness == Brightness.dark
+                ? 'تم روشن'
+                : 'تم تاریک',
             icon: theme.brightness == Brightness.dark
                 ? Icons.light_mode_outlined
                 : Icons.dark_mode_outlined,
@@ -690,13 +693,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       5 => 'تقویم',
       2 => 'تمرکز',
       3 => 'زمان‌ها',
-      _ => _labels?.byId(_labelId)?.tag ?? _view?.title ??
-          _selected?.displayName ?? 'کارها',
+      _ =>
+        _labels?.byId(_labelId)?.tag ??
+            _view?.title ??
+            _selected?.displayName ??
+            'کارها',
     };
     final subtitle = switch (_section) {
       0 => [
-        formatDate(DateTime.now(), CalendarScope.of(context), withWeekday: true),
-        if (_todayCount != null) '${persianDigits(_todayCount!)} کار باقی‌مانده',
+        formatDate(
+          DateTime.now(),
+          CalendarScope.of(context),
+          withWeekday: true,
+        ),
+        if (_todayCount != null)
+          '${persianDigits(_todayCount!)} کار باقی‌مانده',
       ].join(' · '),
       4 => 'ثبت روزانه، مرور در بازهٔ دلخواه',
       _ => null,
@@ -767,8 +778,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           end: BorderSide(color: theme.colorScheme.outlineVariant),
         ),
       ),
-      padding: EdgeInsets.fromLTRB(width < 208 ? 14 : 21, 26,
-          width < 208 ? 14 : 21, 24),
+      padding: EdgeInsets.fromLTRB(
+        width < 208 ? 14 : 21,
+        26,
+        width < 208 ? 14 : 21,
+        24,
+      ),
       child: Column(
         children: [
           Padding(
@@ -1960,8 +1975,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                             Expanded(
                               child: Center(
                                 child: ConstrainedBox(
-                                  constraints:
-                                      const BoxConstraints(maxWidth: 1160),
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 1160,
+                                  ),
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.stretch,

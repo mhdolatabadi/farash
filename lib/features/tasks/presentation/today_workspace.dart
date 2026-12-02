@@ -79,9 +79,15 @@ class TodayWorkspace extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(8, 4, 8, 14),
                 child: Row(
                   children: [
-                    Text('برنامهٔ امروز', style: Theme.of(context).textTheme.labelMedium),
+                    Text(
+                      'برنامهٔ امروز',
+                      style: Theme.of(context).textTheme.labelMedium,
+                    ),
                     const Spacer(),
-                    Text('${persianDigits(tasks.length)} کار', style: Theme.of(context).textTheme.labelMedium),
+                    Text(
+                      '${persianDigits(tasks.length)} کار',
+                      style: Theme.of(context).textTheme.labelMedium,
+                    ),
                   ],
                 ),
               ),

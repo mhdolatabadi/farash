@@ -219,7 +219,10 @@ void main() {
             lessThan(tester.getCenter(find.text('منوال').first).dx),
           );
           for (final section in [0, 5, 4]) {
-            expect(find.byKey(ValueKey('desktop-nav-$section')), findsOneWidget);
+            expect(
+              find.byKey(ValueKey('desktop-nav-$section')),
+              findsOneWidget,
+            );
           }
           expect(find.text('جست‌وجو در کارها'), findsOneWidget);
           expect(find.byTooltip('ابزارها و پروژه‌ها'), findsOneWidget);

@@ -128,7 +128,10 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
                   children: [
                     if (!rtl) const SizedBox(width: _gutter),
                     for (final day in days)
-                      SizedBox(width: dayWidth, child: _dayHeader(day, dayWidth)),
+                      SizedBox(
+                        width: dayWidth,
+                        child: _dayHeader(day, dayWidth),
+                      ),
                     if (rtl) const SizedBox(width: _gutter),
                   ],
                 ),
@@ -354,8 +357,20 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(width < 70 ? weekdayInitials[day.weekday - 1] : weekdayNames[day.weekday - 1], style: theme.textTheme.labelSmall),
-              Text(persianDigits(settings.isJalali ? formatDate(day, settings).split(' ').first : '${day.day}'), style: theme.textTheme.titleMedium),
+              Text(
+                width < 70
+                    ? weekdayInitials[day.weekday - 1]
+                    : weekdayNames[day.weekday - 1],
+                style: theme.textTheme.labelSmall,
+              ),
+              Text(
+                persianDigits(
+                  settings.isJalali
+                      ? formatDate(day, settings).split(' ').first
+                      : '${day.day}',
+                ),
+                style: theme.textTheme.titleMedium,
+              ),
             ],
           ),
         ),

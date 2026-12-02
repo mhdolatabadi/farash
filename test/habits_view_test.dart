@@ -240,14 +240,16 @@ void main() {
     );
     ScrollController scroll() =>
         tester.widget<SingleChildScrollView>(history).controller!;
-    final originalPeriod = tester.widget<Text>(
-      find.byKey(const ValueKey('habit-visible-period')),
-    ).data;
+    final originalPeriod = tester
+        .widget<Text>(find.byKey(const ValueKey('habit-visible-period')))
+        .data;
     await tester.tap(find.byTooltip('روزهای قدیمی‌تر'));
     await tester.pumpAndSettle();
     expect(scroll().offset, closeTo(7 * habitCellWidth, .1));
     expect(
-      tester.widget<Text>(find.byKey(const ValueKey('habit-visible-period'))).data,
+      tester
+          .widget<Text>(find.byKey(const ValueKey('habit-visible-period')))
+          .data,
       isNot(originalPeriod),
     );
     final before = api.calls.length;
@@ -263,35 +265,36 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('compact well wraps its content and fixes streaks opposite names', (
-    tester,
-  ) async {
-    final controller = await pump(
-      tester,
-      seeded(),
-      size: const Size(1100, 900),
-    );
-    final well = tester.renderObject<RenderSliver>(
-      find.byKey(const ValueKey('habit-history-well')),
-    );
-    expect(well.geometry!.scrollExtent, lessThan(400));
-    final habit = controller.all.first;
-    final row = find.byWidgetPredicate(
-      (widget) => widget is HabitRow && widget.habit.id == habit.id,
-    );
-    expect(tester.getSize(row).height, 52);
-    final streak = tester.getRect(
-      find.byKey(ValueKey('habit-streak-${habit.id}')),
-    );
-    final history = tester.getRect(
-      find.byKey(ValueKey('habit-history-${habit.id}')),
-    );
-    final name = tester.getRect(find.text(habit.name));
-    expect(streak.right, lessThanOrEqualTo(history.left));
-    expect(history.right, lessThanOrEqualTo(name.left));
-    expect(streak.center.dy, closeTo(name.center.dy, 1));
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'compact well wraps its content and fixes streaks opposite names',
+    (tester) async {
+      final controller = await pump(
+        tester,
+        seeded(),
+        size: const Size(1100, 900),
+      );
+      final well = tester.renderObject<RenderSliver>(
+        find.byKey(const ValueKey('habit-history-well')),
+      );
+      expect(well.geometry!.scrollExtent, lessThan(400));
+      final habit = controller.all.first;
+      final row = find.byWidgetPredicate(
+        (widget) => widget is HabitRow && widget.habit.id == habit.id,
+      );
+      expect(tester.getSize(row).height, 52);
+      final streak = tester.getRect(
+        find.byKey(ValueKey('habit-streak-${habit.id}')),
+      );
+      final history = tester.getRect(
+        find.byKey(ValueKey('habit-history-${habit.id}')),
+      );
+      final name = tester.getRect(find.text(habit.name));
+      expect(streak.right, lessThanOrEqualTo(history.left));
+      expect(history.right, lessThanOrEqualTo(name.left));
+      expect(streak.center.dy, closeTo(name.center.dy, 1));
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('the shell offers habits as a destination', (tester) async {
     tester.view.physicalSize = const Size(390, 844);

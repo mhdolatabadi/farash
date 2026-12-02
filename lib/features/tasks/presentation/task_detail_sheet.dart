@@ -313,13 +313,23 @@ class TaskDetailEditorState extends State<TaskDetailEditor> {
           Flexible(
             fit: side ? FlexFit.tight : FlexFit.loose,
             child: SingleChildScrollView(
-              padding: EdgeInsetsDirectional.fromSTEB(side ? 0 : 24, 8, side ? 0 : 12, 16),
+              padding: EdgeInsetsDirectional.fromSTEB(
+                side ? 0 : 24,
+                8,
+                side ? 0 : 12,
+                16,
+              ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (side)
-                    Text('جزئیات کار', style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                    Text(
+                      'جزئیات کار',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -332,10 +342,14 @@ class TaskDetailEditorState extends State<TaskDetailEditor> {
                           buildCounter: _counterNearLimit,
                           minLines: 1,
                           maxLines: 4,
-                          style: (side ? theme.textTheme.titleMedium : theme.textTheme.headlineSmall)?.copyWith(
-                            fontFamily: 'Vazirmatn',
-                            fontWeight: FontWeight.w700,
-                          ),
+                          style:
+                              (side
+                                      ? theme.textTheme.titleMedium
+                                      : theme.textTheme.headlineSmall)
+                                  ?.copyWith(
+                                    fontFamily: 'Vazirmatn',
+                                    fontWeight: FontWeight.w700,
+                                  ),
                           decoration: _bare(theme, 'عنوان کار'),
                           validator: (value) => (value ?? '').trim().isEmpty
                               ? 'عنوان کار را بنویسید.'

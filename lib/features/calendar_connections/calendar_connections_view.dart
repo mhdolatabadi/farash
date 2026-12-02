@@ -307,11 +307,9 @@ class _CalendarConnectionsViewState extends State<CalendarConnectionsView>
                             label: calendar.title,
                             value: controller.selection.contains(calendar.id),
                             onChanged: busy
-                              ? null
-                              : (value) => controller.select(
-                                  calendar.id,
-                                  value,
-                                ),
+                                ? null
+                                : (value) =>
+                                      controller.select(calendar.id, value),
                           ),
                           onTap: busy
                               ? null

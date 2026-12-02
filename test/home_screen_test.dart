@@ -265,19 +265,20 @@ void main() {
     expect(find.byType(ProjectTasksView), findsOneWidget);
   });
 
-  testWidgets('desktop tools drawer keeps optional tools gated by availability', (
-    tester,
-  ) async {
-    await pumpHome(tester, size: const Size(1200, 800));
-    await openDesktopTools(tester);
+  testWidgets(
+    'desktop tools drawer keeps optional tools gated by availability',
+    (tester) async {
+      await pumpHome(tester, size: const Size(1200, 800));
+      await openDesktopTools(tester);
 
-    // No time-tracking API is configured for this test account.
-    expect(find.text('زمان‌ها'), findsNothing);
-    // Secondary destinations stay in the drawer, alongside account settings.
-    expect(find.widgetWithText(ListTile, 'تمرکز'), findsOneWidget);
-    expect(find.text('صندوق ورودی'), findsWidgets);
-    expect(tester.takeException(), isNull);
-  });
+      // No time-tracking API is configured for this test account.
+      expect(find.text('زمان‌ها'), findsNothing);
+      // Secondary destinations stay in the drawer, alongside account settings.
+      expect(find.widgetWithText(ListTile, 'تمرکز'), findsOneWidget);
+      expect(find.text('صندوق ورودی'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('Focus remains reachable through the compact menu', (
     tester,

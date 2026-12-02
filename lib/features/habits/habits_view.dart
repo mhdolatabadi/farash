@@ -263,7 +263,9 @@ class _HabitsViewState extends State<HabitsView> {
                                   cellWidth: cellWidth,
                                   divider: false,
                                   nameWidth: nameWidth,
-                                  historyController: _historyController(habit.id),
+                                  historyController: _historyController(
+                                    habit.id,
+                                  ),
                                 );
                                 final pressed = Padding(
                                   padding: const EdgeInsetsDirectional.fromSTEB(
@@ -401,17 +403,21 @@ class _HistoryNavigation extends StatelessWidget {
       final extent = controller.hasClients
           ? controller.position.viewportDimension
           : viewportWidth;
-      final newest = (offset / habitCellWidth).floor().clamp(0, columns - 1).toInt();
+      final newest = (offset / habitCellWidth)
+          .floor()
+          .clamp(0, columns - 1)
+          .toInt();
       final oldest = ((offset + extent) / habitCellWidth - 1)
           .ceil()
-          .clamp(newest, columns - 1).toInt();
+          .clamp(newest, columns - 1)
+          .toInt();
       final first = dayDate(today - oldest);
       final last = dayDate(today - newest);
       final firstParts = formatDate(first, settings).split(' ');
       final lastLabel = formatDate(last, settings);
       final lastParts = lastLabel.split(' ');
-      final sameMonth = firstParts.skip(1).join(' ') ==
-          lastParts.skip(1).join(' ');
+      final sameMonth =
+          firstParts.skip(1).join(' ') == lastParts.skip(1).join(' ');
       final label = sameMonth
           ? '${firstParts.first} تا $lastLabel'
           : '${formatDate(first, settings)} تا $lastLabel';
@@ -608,8 +614,14 @@ class _DayHeader extends SliverPersistentHeaderDelegate {
                             ),
                           ),
                           Container(
-                            width: max(24, MediaQuery.textScalerOf(context).scale(12) * 1.6),
-                            height: max(24, MediaQuery.textScalerOf(context).scale(12) * 1.6),
+                            width: max(
+                              24,
+                              MediaQuery.textScalerOf(context).scale(12) * 1.6,
+                            ),
+                            height: max(
+                              24,
+                              MediaQuery.textScalerOf(context).scale(12) * 1.6,
+                            ),
                             alignment: Alignment.center,
                             decoration: i == 0
                                 ? BoxDecoration(
@@ -804,7 +816,8 @@ class HabitRow extends StatelessWidget {
                 key: ValueKey('habit-streak-${habit.id}'),
                 width: _streakWidth,
                 child: Semantics(
-                  label: 'تداوم ${habit.name}: ${persianDigits(stats.currentStreak?.length ?? 0)} روز',
+                  label:
+                      'تداوم ${habit.name}: ${persianDigits(stats.currentStreak?.length ?? 0)} روز',
                   excludeSemantics: true,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,

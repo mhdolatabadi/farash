@@ -724,9 +724,9 @@ class _DueTasksViewState extends State<DueTasksView> {
       body = MediaQuery.sizeOf(context).width >= 840
           ? SliverToBoxAdapter(child: _todayBody().single)
           : SliverFillRemaining(
-        hasScrollBody: false,
-        child: _todayBody().single,
-      );
+              hasScrollBody: false,
+              child: _todayBody().single,
+            );
     } else {
       body = SliverList.list(
         children: label != null
@@ -747,7 +747,8 @@ class _DueTasksViewState extends State<DueTasksView> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final totalWidth = constraints.maxWidth;
-        final width = totalWidth >= 760 &&
+        final width =
+            totalWidth >= 760 &&
                 (_editingTask != null || (_bento && widget.hideHeader))
             ? totalWidth - (totalWidth < 1000 ? 232 : 288) - 24
             : totalWidth;
