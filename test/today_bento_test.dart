@@ -10,6 +10,7 @@ import 'package:menval/features/projects/data/project.dart';
 import 'package:menval/features/tasks/data/task.dart';
 import 'package:menval/features/tasks/presentation/due_tasks_view.dart';
 import 'package:menval/features/tasks/presentation/today_workspace.dart';
+import 'package:menval/features/tasks/presentation/task_tile.dart';
 
 import 'support/fake_tasks_api.dart';
 
@@ -102,16 +103,42 @@ void main() {
       findsNothing,
     );
     expect(
-      find.descendant(
-        of: workspace,
-        matching: find.byWidgetPredicate(
-          (widget) => widget is Material && widget.elevation > 0,
-        ),
-      ),
+      find.descendant(of: workspace, matching: find.byType(SoftTile)),
       findsWidgets,
     );
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'compact RTL rows keep the time at the left and a 48px check target',
+    (tester) async {
+      api.seed(
+        'inbox',
+        'تماس کوتاه',
+        dates: TaskDates(
+          due: TaskDue.at(
+            DateTime(today.year, today.month, today.day, 9, 30),
+            'Asia/Tehran',
+          ),
+          durationMinutes: 45,
+        ),
+      );
+      await pump(tester, size: const Size(320, 760));
+      final title = find.text('تماس کوتاه');
+      final row = find.ancestor(of: title, matching: find.byType(TaskTile));
+      expect(tester.getSize(row).height, inInclusiveRange(48, 56));
+      expect(
+        tester.getRect(find.text('۰۹:۳۰')).right,
+        lessThan(tester.getRect(title).left),
+      );
+      final check = find.bySemanticsLabel('انجام «تماس کوتاه»');
+      final semantics = tester.ensureSemantics();
+      expect(tester.getSize(check).width, greaterThanOrEqualTo(48));
+      expect(find.bySemanticsLabel(RegExp('موعد:.*۴۵ دقیقه')), findsOneWidget);
+      semantics.dispose();
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('timed and untimed work share one contiguous list', (
     tester,

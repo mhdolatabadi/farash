@@ -12,6 +12,7 @@ import 'package:menval/features/labels/presentation/label_widgets.dart';
 import 'package:menval/features/tasks/data/checklist.dart';
 import 'package:menval/features/tasks/data/task.dart';
 import 'package:menval/features/tasks/presentation/priority_color.dart';
+import 'package:menval/features/tasks/presentation/due_picker.dart';
 
 /// Indent per subtask level. Five levels stay usable at 320 px.
 const subtaskIndent = 20.0;
@@ -91,6 +92,99 @@ class TaskTile extends StatelessWidget {
     final firstLine = descriptionPreview(task.description);
     final checklist = parseChecklist(task.description);
     final dated = (showDue && task.due != null) || task.deadline != null;
+    if (dense &&
+        depth == 0 &&
+        !task.hasSubtasks &&
+        checklist.isEmpty &&
+        task.deadline == null &&
+        tag == null &&
+        labels.isEmpty &&
+        !stamped) {
+      final due = task.due;
+      final current = DateTime.now();
+      final quietToday =
+          !showToday && due != null && daysBetween(current, due.day) == 0;
+      final dueLabel = !showDue
+          ? ''
+          : due == null
+          ? '—'
+          : [
+              if (!quietToday)
+                relativeDay(due.day, CalendarScope.of(context), today: current),
+              if (due.isTimed)
+                formatTime(due.localTime!)
+              else if (quietToday)
+                '—',
+            ].join(' · ');
+      final overdue = due?.isOverdue(current) == true && !done;
+      return Semantics(
+        selected: selected,
+        child: Material(
+          color: selected
+              ? theme.colorScheme.primaryContainer
+              : Colors.transparent,
+          child: PressDepth(
+            child: InkWell(
+              onTap: onOpen,
+              onLongPress: onLongPress,
+              child: Padding(
+                padding: EdgeInsetsDirectional.only(
+                  start: Space.xs + subtaskIndent * depth,
+                  end: 10,
+                  top: 2,
+                  bottom: 2,
+                ),
+                child: Row(
+                  children: [
+                    ?leading,
+                    _PriorityCheck(task: task, onToggle: onToggle),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        task.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w500,
+                          decoration: done ? TextDecoration.lineThrough : null,
+                          color: done
+                              ? theme.colorScheme.onSurfaceVariant
+                              : theme.colorScheme.onSurface,
+                        ),
+                      ),
+                    ),
+                    if (dueLabel.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(start: 8),
+                        child: Semantics(
+                          label: due == null
+                              ? 'بدون زمان'
+                              : '${overdue ? 'دیرشده، ' : ''}موعد: ${describeDates(task.dates, CalendarScope.of(context), now: current)}',
+                          excludeSemantics: true,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 96),
+                            child: Text(
+                              dueLabel,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: overdue
+                                    ? theme.colorScheme.error
+                                    : theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ?trailing,
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     final row = InkWell(
       onTap: onOpen,
       onLongPress: onLongPress,

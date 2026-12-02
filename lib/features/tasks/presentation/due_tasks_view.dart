@@ -631,10 +631,12 @@ class _DueTasksViewState extends State<DueTasksView> {
         label == null) {
       // The approved task well reaches the navigation area even when only
       // one task is present. It can grow beyond the viewport and scroll.
-      body = SliverFillRemaining(
-        hasScrollBody: false,
-        child: _todayBody().single,
-      );
+      body = MediaQuery.sizeOf(context).width >= 840
+          ? SliverToBoxAdapter(child: _todayBody().single)
+          : SliverFillRemaining(
+              hasScrollBody: false,
+              child: _todayBody().single,
+            );
     } else {
       body = SliverList.list(
         children: label != null

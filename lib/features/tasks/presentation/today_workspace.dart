@@ -52,7 +52,6 @@ class TodayWorkspace extends StatelessWidget {
         return 0;
       });
     final tasks = [...todayOrdered, ...overdueTasks];
-    final colors = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(
         Space.gutter,
@@ -61,14 +60,15 @@ class TodayWorkspace extends StatelessWidget {
         Space.xxl,
       ),
       child: SoftWell(
-        radius: 36,
+        radius: 22,
         padding: const EdgeInsetsDirectional.fromSTEB(
           Space.md,
-          Space.xl,
+          Space.md,
           Space.md,
           Space.md,
         ),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (tasks.isEmpty)
@@ -85,12 +85,10 @@ class TodayWorkspace extends StatelessWidget {
               for (var index = 0; index < tasks.length; index++)
                 Padding(
                   padding: const EdgeInsets.only(bottom: Space.sm),
-                  child: Material(
-                    color: colors.surface,
-                    elevation: 3,
-                    shadowColor: colors.shadow.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(24),
-                    clipBehavior: Clip.antiAlias,
+                  child: SoftTile(
+                    padding: EdgeInsets.zero,
+                    radius: 12,
+                    depth: 3,
                     child: rowBuilder(tasks[index], index == tasks.length - 1),
                   ),
                 ),
