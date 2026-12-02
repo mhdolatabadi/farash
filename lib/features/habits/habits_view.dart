@@ -334,7 +334,7 @@ class _HabitWellDecoration extends Decoration {
   const _HabitWellDecoration({required this.ground, required this.palette});
 
   final Color ground;
-  final MenvalPaletteColors palette;
+  final MenvalColors palette;
 
   @override
   BoxPainter createBoxPainter([VoidCallback? onChanged]) =>
