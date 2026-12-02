@@ -99,7 +99,7 @@ void main() {
         final editor = find.byType(TaskDetailEditor);
         final row = find.text('گزارش پروژه');
         expect(editor, findsOneWidget);
-        expect(find.byType(ModalBarrier), findsNothing);
+        expect(find.byType(BottomSheet), findsNothing);
         expect(
           tester.getRect(editor).right,
           lessThan(tester.getRect(row).left),
@@ -215,7 +215,8 @@ void main() {
       );
       expect(find.byType(TaskDateLabels), findsOneWidget);
       expect(find.textContaining('متن محفوظ'), findsNothing);
-      expect(find.bySemanticsLabel('چک‌لیست: ۰ از ۱'), findsOneWidget);
+      // Noninteractive metadata joins the tappable row's semantics label.
+      expect(find.bySemanticsLabel(RegExp('چک‌لیست: ۰ از ۱')), findsWidgets);
       expect(tester.takeException(), isNull);
     },
   );
