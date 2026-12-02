@@ -10,17 +10,43 @@ import 'package:menval/app/app_theme.dart';
 import 'package:menval/core/calendar/calendar_scope.dart';
 import 'package:menval/core/calendar/calendar_settings.dart';
 import 'package:menval/core/settings/start_view.dart';
+import 'package:menval/core/settings/theme_preferences.dart';
+import 'package:menval/features/calendar/calendar_events_controller.dart';
+import 'package:menval/features/search/search.dart';
 import 'package:menval/features/habits/habit.dart';
 import 'package:menval/features/habits/habits_controller.dart';
 import 'package:menval/features/home/home_screen.dart';
 import 'package:menval/features/projects/application/projects_controller.dart';
 import 'package:menval/features/tasks/data/task.dart';
 
+import 'support/fake_calendar_events_api.dart';
 import 'support/fake_habits_api.dart';
 import 'support/fake_projects_api.dart';
 import 'support/fake_tasks_api.dart';
 
-class _ApprovedPreviewApi extends FakeTasksApi implements HabitsApi {
+class _ApprovedPreviewApi extends FakeTasksApi
+    implements CalendarEventsApi, HabitsApi, SearchApi {
+  final _events = FakeCalendarEventsApi();
+
+  @override
+  Future<Map<String, dynamic>> eventRequest(
+    String token,
+    String method,
+    String path, {
+    Map<String, Object?>? body,
+  }) => _events.eventRequest(token, method, path, body: body);
+  @override
+  Future<Map<String, dynamic>> searchRequest(
+    String token,
+    String method,
+    String path, {
+    Map<String, Object?>? body,
+  }) async => {
+    'tasks': <Map<String, dynamic>>[],
+    'filters': <Map<String, dynamic>>[],
+    'has_more': false,
+  };
+
   final _habits = FakeHabitsApi();
 
   @override
@@ -174,10 +200,83 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('menval-create-fab')), findsOneWidget);
       expect(find.byKey(const ValueKey('inline-task-title')), findsNothing);
+      expect(
+        tester
+            .widget<FloatingActionButton>(
+              find.byKey(const ValueKey('menval-create-fab')),
+            )
+            .onPressed,
+        isNotNull,
+      );
       await _capture(tester, key, 'approved-reference-week');
       expect(tester.takeException(), isNull);
     },
   );
+  for (final width in [1024.0, 1440.0]) {
+    for (final dark in [false, true]) {
+      final variant = '${width.toInt()}-${dark ? 'dark' : 'light'}';
+      testWidgets('desktop shell RTL layout and captures $variant', (
+        tester,
+      ) async {
+        tester.view.physicalSize = Size(width, 900);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final api = _ApprovedPreviewApi()..seedFixture();
+        final projects = ProjectsController(
+          api: FakeProjectsApi(),
+          token: () => 'fixture',
+        );
+        final preferences = ThemePreferences(
+          mode: dark ? ThemeMode.dark : ThemeMode.light,
+        );
+        addTearDown(projects.dispose);
+        addTearDown(preferences.dispose);
+        final key = GlobalKey();
+        await tester.pumpWidget(
+          ThemePreferencesScope(
+            preferences: preferences,
+            child: RepaintBoundary(
+              key: key,
+              child: MaterialApp(
+                debugShowCheckedModeBanner: false,
+                locale: const Locale('fa'),
+                supportedLocales: const [Locale('fa')],
+                localizationsDelegates: GlobalMaterialLocalizations.delegates,
+                theme: dark ? MenvalTheme.dark() : MenvalTheme.light(),
+                builder: (context, child) =>
+                    CalendarScope(settings: CalendarSettings(), child: child!),
+                home: HomeScreen(
+                  email: 'fixture@example.com',
+                  onLogout: () {},
+                  projects: projects,
+                  tasksApi: api,
+                  token: () => 'fixture',
+                  startView: StartView(value: StartView.today),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final navigation = find.byKey(const ValueKey('desktop-nav-0'));
+        final search = find.byKey(const ValueKey('menval-header-search'));
+        expect(navigation, findsOneWidget);
+        expect(search, findsOneWidget);
+        expect(
+          tester.getRect(search).right,
+          lessThan(tester.getRect(navigation).left),
+        );
+        expect(find.byKey(const ValueKey('inline-task-title')), findsNothing);
+        await _capture(tester, key, 'approved-desktop-tasks-$variant');
+        for (final (section, name) in [(4, 'habits'), (5, 'week')]) {
+          await tester.tap(find.byKey(ValueKey('desktop-nav-$section')));
+          await tester.pumpAndSettle();
+          await _capture(tester, key, 'approved-desktop-$name-$variant');
+          expect(tester.takeException(), isNull);
+        }
+      });
+    }
+  }
 }
 
 Future<void> _capture(WidgetTester tester, GlobalKey key, String name) async {

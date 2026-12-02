@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:menval/app/soft.dart';
 import 'package:menval/app/surfaces.dart';
-import 'package:flutter/rendering.dart';
 import 'package:menval/app/list_app_bar.dart';
 import 'package:menval/core/api/api_client.dart';
 import 'package:menval/core/calendar/calendar_scope.dart';
@@ -411,9 +410,6 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
     }
   }
 
-  /// The capture bar's height, so the list can scroll clear of it.
-  double _dockHeight = 0;
-
   @override
   Widget build(BuildContext context) {
     if (widget.project.isFolder) return const _FolderNotice();
@@ -457,40 +453,26 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
                 : null,
           ),
         );
-        // The capture bar floats over the end of the list, which scrolls
-        // under it.
         final list = compact || !widget.showQuickCapture
             ? taskList
-            : Stack(
+            : Column(
                 children: [
-                  Positioned.fill(child: taskList),
-                  PositionedDirectional(
-                    start: 0,
-                    end: 0,
-                    bottom: 0,
-                    child: _MeasureSize(
-                      onChange: (size) {
-                        if (size.height != _dockHeight) {
-                          setState(() => _dockHeight = size.height);
-                        }
-                      },
-                      child: SafeArea(
-                        top: false,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            Space.gutter,
-                            0,
-                            Space.gutter,
-                            Space.md,
+                  Expanded(child: taskList),
+                  SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        Space.gutter,
+                        0,
+                        Space.gutter,
+                        Space.md,
+                      ),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            maxWidth: _maxListWidth,
                           ),
-                          child: Center(
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(
-                                maxWidth: _maxListWidth,
-                              ),
-                              child: capture,
-                            ),
-                          ),
+                          child: capture,
                         ),
                       ),
                     ),
@@ -666,7 +648,6 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
               child: ProjectBoard(
                 tasks: _tasks,
                 labels: widget.labels,
-                bottomInset: _dockHeight,
                 onToggle: _toggle,
                 onOpen: _open,
                 onMove: (task, sectionId, ids) =>
@@ -866,13 +847,8 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
               ),
             ],
           ],
-          // Room to scroll the last task clear of the capture bar.
           SliverToBoxAdapter(
-            child: SizedBox(
-              height:
-                  (capture == null ? _dockHeight : 0) +
-                  (widget.showQuickCapture ? 24 : 96),
-            ),
+            child: SizedBox(height: widget.showQuickCapture ? 24 : 96),
           ),
         ],
       ),
@@ -882,39 +858,6 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
 
 /// The side sheet's width beside the list.
 const _editorWidth = 288.0;
-
-/// Reports its child's size after layout, so the list can leave room for
-/// the capture bar floating over it.
-class _MeasureSize extends SingleChildRenderObjectWidget {
-  const _MeasureSize({required this.onChange, required super.child});
-
-  final ValueChanged<Size> onChange;
-
-  @override
-  RenderObject createRenderObject(BuildContext context) =>
-      _RenderMeasureSize(onChange);
-
-  @override
-  void updateRenderObject(BuildContext context, _RenderMeasureSize render) {
-    render.onChange = onChange;
-  }
-}
-
-class _RenderMeasureSize extends RenderProxyBox {
-  _RenderMeasureSize(this.onChange);
-
-  ValueChanged<Size> onChange;
-  Size? _last;
-
-  @override
-  void performLayout() {
-    super.performLayout();
-    if (size == _last) return;
-    _last = size;
-    final measured = size;
-    WidgetsBinding.instance.addPostFrameCallback((_) => onChange(measured));
-  }
-}
 
 /// Where no app bar names the project: how many tasks are open, and the
 /// completed-tasks toggle beside them.

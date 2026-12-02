@@ -13,6 +13,7 @@ import 'package:menval/features/home/home_screen.dart';
 import 'package:menval/features/projects/application/projects_controller.dart';
 import 'package:menval/features/projects/data/project.dart';
 import 'package:menval/features/tasks/data/task.dart';
+import 'package:menval/features/tasks/presentation/project_tasks_view.dart';
 import 'package:menval/features/tasks/presentation/task_detail_sheet.dart';
 
 import 'support/fake_projects_api.dart';
@@ -127,17 +128,19 @@ void main() {
         find.descendant(of: find.byType(Panel), matching: find.byType(Panel)),
         findsNothing,
       );
+      final taskList = find
+          .descendant(
+            of: find.byType(ProjectTasksView),
+            matching: find.byType(Scrollable),
+          )
+          .first;
       if (layout.$1 != 'landscape-ime') {
         // The bar names the project wherever the list is.
         expect(find.text('صندوق ورودی'), findsWidgets);
         // The last task scrolls clear of the capture bar.
         final last = find.text('خرید نان');
-        await tester.scrollUntilVisible(
-          last,
-          80,
-          scrollable: find.byType(Scrollable).first,
-        );
-        await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
+        await tester.scrollUntilVisible(last, 80, scrollable: taskList);
+        await tester.drag(taskList, const Offset(0, -400));
         await tester.pumpAndSettle();
         final lastRect = tester.getRect(last);
         final compact = layout.$2.width < sidebarBreakpoint;
@@ -153,15 +156,18 @@ void main() {
           expect(lastRect.bottom, lessThanOrEqualTo(layout.$2.height));
         }
         expect(last.hitTestable(), findsOneWidget);
-        await tester.drag(find.byType(Scrollable).first, const Offset(0, 800));
+        await tester.drag(taskList, const Offset(0, 800));
         await tester.pumpAndSettle();
+      }
+      if (layout.$2.width >= sidebarBreakpoint) {
+        expect(find.byKey(const ValueKey('inline-task-title')), findsNothing);
       }
       await _capture(tester, captureKey, layout.$1);
       if (layout.$1 == 'landscape-ime') {
         await tester.scrollUntilVisible(
           find.text('ادامهٔ مطالعهٔ کتاب'),
           60,
-          scrollable: find.byType(Scrollable).first,
+          scrollable: taskList,
         );
         await tester.pumpAndSettle();
         await _capture(tester, captureKey, '${layout.$1}-tasks');
