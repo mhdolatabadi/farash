@@ -103,13 +103,19 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
         0,
         (previous, value) => math.max(previous, value.length),
       );
-      final allDayHeight = maxAllDay == 0
-          ? 36.0
-          : maxAllDay == 1
-          ? 42.0
-          : maxAllDay > 2
-          ? 104.0
-          : 74.0;
+      const allDayFontSize = 11.0;
+      const allDayLineHeight = 1.5;
+      final allDayLabelHeight =
+          (MediaQuery.textScalerOf(context).scale(allDayFontSize) *
+                  allDayLineHeight)
+              .ceilToDouble();
+      final visibleAllDayRows = math.min(maxAllDay, 2);
+      final allDayHeight = math.max(
+        36.0,
+        6 +
+            visibleAllDayRows * (allDayLabelHeight + 7) +
+            (maxAllDay > 2 ? 48 : 0),
+      );
       final todayIndex = daysBetween(widget.start, widget.now);
       final timeY =
           (widget.now.hour * 60 + widget.now.minute) / 60 * _hourHeight;
@@ -195,7 +201,8 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
-                                              fontSize: 11,
+                                              fontSize: allDayFontSize,
+                                              height: allDayLineHeight,
                                               color:
                                                   scheme.onSecondaryContainer,
                                             ),
