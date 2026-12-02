@@ -186,7 +186,7 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('approved-nav-5')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('menval-create-fab')), findsOneWidget);
+      expect(find.byKey(const ValueKey('menval-create-fab')), findsNothing);
       expect(find.byKey(const ValueKey('inline-task-title')), findsNothing);
       await _capture(tester, key, 'approved-reference-week');
       expect(tester.takeException(), isNull);
@@ -246,8 +246,19 @@ void main() {
           tester.getRect(search).right,
           lessThan(tester.getRect(navigation).left),
         );
-        expect(find.byKey(const ValueKey('inline-task-title')), findsOneWidget);
+        expect(find.byKey(const ValueKey('inline-task-title')), findsNothing);
         await _capture(tester, key, 'approved-desktop-tasks-$variant');
+        await tester.tap(find.byKey(const ValueKey('menval-create-fab')));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const ValueKey('inline-task-title')),
+          'کار تازهٔ منوال',
+        );
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('inline-task-title')), findsOneWidget);
+        await _capture(tester, key, 'approved-desktop-capture-$variant');
+        await tester.tap(find.byTooltip('بستن افزودن کار'));
+        await tester.pumpAndSettle();
         for (final (section, name) in [(4, 'habits'), (5, 'week')]) {
           await tester.tap(find.byKey(ValueKey('desktop-nav-$section')));
           await tester.pumpAndSettle();
