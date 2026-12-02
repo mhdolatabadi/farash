@@ -37,8 +37,7 @@ import 'package:menval/features/focus/focus_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:menval/features/tasks/application/quick_capture.dart';
-import 'package:menval/features/tasks/data/quick_parse.dart';
-import 'package:menval/features/tasks/presentation/quick_add_dialog.dart';
+import 'package:menval/features/tasks/presentation/inline_task_composer.dart';
 import 'package:menval/features/progress/progress.dart';
 import 'package:menval/features/progress/progress_card.dart';
 import 'package:menval/core/calendar/time_zone.dart';
@@ -221,7 +220,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       local.openedTaskProject.removeListener(_openTaskDueReminder);
     }
     ++_taskDueSyncGeneration;
-    _inlineTask.dispose();
     _habits?.dispose();
     _focus.dispose();
     widget.startView?.removeListener(_applyStartView);
@@ -342,8 +340,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _persistFocus();
   }
 
-  bool _quickAdding = false;
-  final _inlineTask = TextEditingController();
+  final _composerKey = GlobalKey<InlineTaskComposerState>();
+  bool _captureVisible = false;
+  QuickCaptureSession? _inlineSession;
+  Project? _captureProject;
+  DateTime? _captureDay;
 
   KeyEventResult _quickKey(KeyEvent event) {
     final keyboard = HardwareKeyboard.instance;
@@ -369,7 +370,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         HardwareKeyboard.instance.isAltPressed ||
         HardwareKeyboard.instance.isMetaPressed ||
         HardwareKeyboard.instance.isShiftPressed ||
-        _quickAdding ||
+        (_composerKey.currentState?.isBusy ?? false) ||
         !mounted) {
       return KeyEventResult.ignored;
     }
@@ -388,70 +389,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return KeyEventResult.handled;
   }
 
-  Future<void> _quickAdd({String? initialText}) async {
-    if (_quickAdding) return;
-    final selected =
-        ModalRoute.of(context)?.isCurrent == true &&
-            _section == 1 &&
-            _view == null &&
-            _labelId == null
-        ? _selected
-        : null;
-    final target =
-        selected != null && !selected.isFolder && !selected.isArchived
-        ? selected
-        : widget.projects.inbox;
-    if (target == null || target.isFolder || target.isArchived) return;
-    _quickAdding = true;
-    if (_scaffoldKey.currentState?.isDrawerOpen ?? false) {
-      Navigator.pop(context);
+  Future<void> _quickAdd() async {
+    if (_composerKey.currentState?.isBusy ?? false) return;
+    final homeRoute = ModalRoute.of(context);
+    if (homeRoute?.isCurrent != true) {
+      Navigator.of(context).popUntil((route) => route == homeRoute);
     }
-    final session = QuickCaptureSession(
-      api: widget.tasksApi,
-      sections: widget.sectionsApi,
-      labels: _labels,
-      token: widget.token,
-      projects: () => widget.projects.projects,
-      defaultProject: () => target,
-    );
-    try {
-      final task = await showModalBottomSheet<Task>(
-        context: context,
-        isScrollControlled: true,
-        useSafeArea: true,
-        showDragHandle: false,
-        backgroundColor: Theme.of(context).colorScheme.surface,
-        barrierColor: Colors.black.withValues(alpha: 0.16),
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-        ),
-        builder: (sheetContext) => Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
-          ),
-          child: QuickAddDialog(
-            projectName: target.displayName,
-            session: session,
-            initialText: initialText ?? '',
-          ),
-        ),
-      );
-      if (task != null && mounted) {
-        _refreshCount();
-        // Recreate the selected task page so the confirmed task appears.
-        setState(() => _captureRevision++);
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('«${task.title}» اضافه شد.')));
-      }
-    } finally {
-      _quickAdding = false;
-    }
-  }
-
-  Future<void> _submitInline() async {
-    final raw = _inlineTask.text.trim();
-    if (raw.isEmpty || _quickAdding) return;
+    if (_section != 0 && _section != 1) _switchSection(0);
+    if (!mounted) return;
     final selected = _section == 1 && _view == null && _labelId == null
         ? _selected
         : null;
@@ -459,10 +404,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         selected != null && !selected.isFolder && !selected.isArchived
         ? selected
         : widget.projects.inbox;
-    if (target == null || target.isFolder || target.isArchived) return;
-    _quickAdding = true;
-    try {
-      final session = QuickCaptureSession(
+    if (target == null) return;
+    if (!(_composerKey.currentState?.hasDraft ?? false)) {
+      _captureProject = target;
+      _captureDay = _section == 0 ? DateTime.now() : null;
+      _inlineSession = QuickCaptureSession(
         api: widget.tasksApi,
         sections: widget.sectionsApi,
         labels: _labels,
@@ -470,161 +416,94 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         projects: () => widget.projects.projects,
         defaultProject: () => target,
       );
-      await session.capture(
-        parseQuickTask(raw, now: DateTime.now()),
-        raw,
-        calendar: CalendarScope.of(context).isJalali ? 'jalali' : 'gregorian',
-        defaultDay: _section == 0 ? DateTime.now() : null,
-      );
-      if (!mounted) return;
-      _inlineTask.clear();
-      _refreshCount();
-      setState(() => _captureRevision++);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('کار اضافه شد.')));
-    } catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
-    } finally {
-      _quickAdding = false;
     }
+    setState(() => _captureVisible = true);
+    _scaffoldKey.currentState?.closeDrawer();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _composerKey.currentState?.focus();
+    });
   }
 
-  Widget _captureBar() {
-    final colors = Theme.of(context).colorScheme;
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 12, 10),
-        child: Center(
-          heightFactor: 1,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: Material(
-              color: colors.surface,
-              elevation: 3,
-              shadowColor: colors.shadow.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(16),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
-                child: Row(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(
-                        start: Space.xs,
-                        end: Space.sm,
-                      ),
-                      child: Text(
-                        'منوال',
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: colors.onSurfaceVariant,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                    PressDepth(
-                      child: PopupMenuButton<String>(
-                        key: const ValueKey('compact-navigation'),
-                        tooltip: 'بخش‌ها',
-                        icon: const Icon(Icons.apps_outlined, size: 20),
-                        onSelected: (choice) {
-                          if (choice == 'tasks') {
-                            _switchSection(1);
-                          } else if (choice == 'today') {
-                            _switchSection(0);
-                          } else if (choice == 'calendar') {
-                            _openNativeCalendar();
-                          } else if (choice == 'habits') {
-                            _switchSection(4);
-                          } else if (choice == 'focus') {
-                            _switchSection(2);
-                          } else if (choice == 'times') {
-                            _switchSection(3);
-                          } else if (choice == 'more') {
-                            _scaffoldKey.currentState?.openDrawer();
-                          }
+  Widget _pageBody(Widget page) => LayoutBuilder(
+    builder: (context, constraints) => Column(
+      children: [
+        if (_tracker != null)
+          ActiveTimeBar(tracker: _tracker, onOpen: () => _switchSection(3)),
+        if (_tracker != null) TrackerMessage(tracker: _tracker),
+        Expanded(
+          child: KeyedSubtree(key: ValueKey(_captureRevision), child: page),
+        ),
+        if (_inlineSession != null)
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: constraints.maxHeight * 0.45,
+            ),
+            child: ExcludeFocus(
+              excluding: !_captureVisible || (_section != 0 && _section != 1),
+              child: Offstage(
+                offstage: !_captureVisible || (_section != 0 && _section != 1),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  child: Center(
+                    heightFactor: 1,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 720),
+                      child: InlineTaskComposer(
+                        key: _composerKey,
+                        session: _inlineSession!,
+                        projectName: _captureProject!.displayName,
+                        defaultDay: _captureDay,
+                        onCreated: (_) {
+                          _refreshCount();
+                          setState(() => _captureRevision++);
                         },
-                        itemBuilder: (_) => [
-                          const PopupMenuItem(
-                            value: 'tasks',
-                            child: Text('کارها'),
-                          ),
-                          const PopupMenuItem(
-                            value: 'calendar',
-                            child: Text('تقویم'),
-                          ),
-                          if (_habits != null)
-                            const PopupMenuItem(
-                              value: 'habits',
-                              child: Text('عادت‌ها'),
-                            ),
-                          const PopupMenuItem(
-                            value: 'today',
-                            child: Text('امروز'),
-                          ),
-                          const PopupMenuItem(
-                            value: 'focus',
-                            child: Text('تمرکز'),
-                          ),
-                          if (_tracker != null)
-                            const PopupMenuItem(
-                              value: 'times',
-                              child: Text('زمان‌ها'),
-                            ),
-                          const PopupMenuItem(
-                            value: 'more',
-                            child: Text('بخش‌های بیشتر'),
-                          ),
-                        ],
+                        onClose: () {
+                          _composerKey.currentState?.unfocus();
+                          setState(() => _captureVisible = false);
+                        },
                       ),
                     ),
-                    PressDepth(
-                      child: IconButton(
-                        key: const ValueKey('quick-add-more'),
-                        tooltip: 'تاریخ و ساعت کار',
-                        onPressed: () =>
-                            _quickAdd(initialText: _inlineTask.text.trim()),
-                        icon: const Icon(Icons.schedule_outlined, size: 20),
-                      ),
-                    ),
-                    Expanded(
-                      child: TextField(
-                        key: const ValueKey('inline-task-title'),
-                        controller: _inlineTask,
-                        textInputAction: TextInputAction.done,
-                        onSubmitted: (_) => _submitInline(),
-                        decoration: const InputDecoration(
-                          hintText: 'کار جدید…',
-                          border: InputBorder.none,
-                          isDense: true,
-                          contentPadding: EdgeInsets.symmetric(horizontal: 6),
-                        ),
-                      ),
-                    ),
-                    PressDepth(
-                      child: IconButton.filled(
-                        key: const ValueKey('inline-task-submit'),
-                        tooltip: 'ثبت کار',
-                        onPressed: _submitInline,
-                        icon: const Icon(
-                          Icons.keyboard_return_rounded,
-                          size: 20,
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
           ),
+      ],
+    ),
+  );
+
+  Widget _createButton() => PressDepth(
+    borderRadius: BorderRadius.circular(28),
+    child: FloatingActionButton(
+      key: const ValueKey('menval-create-fab'),
+      shape: const CircleBorder(),
+      tooltip: _section == 4 ? 'عادت جدید' : 'کار جدید',
+      onPressed: _section == 4 ? _createHabitFromFab : _quickAdd,
+      child: const Icon(Icons.add_rounded),
+    ),
+  );
+
+  Widget _workspaceHeader() => Padding(
+    padding: const EdgeInsetsDirectional.fromSTEB(32, 0, 32, 16),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            switch (_section) {
+              0 => 'امروز',
+              4 => 'عادت‌ها',
+              5 => 'تقویم',
+              _ => 'کارها',
+            },
+            style: Theme.of(
+              context,
+            ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+          ),
         ),
-      ),
-    );
-  }
+        if (_section != 5) _createButton(),
+      ],
+    ),
+  );
 
   Future<List<Task>> _loadCalendarTasks(DateTime from, DateTime to) async {
     final token = widget.token();
@@ -1513,6 +1392,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     projects: () => widget.projects.projects,
                     onOpenProject: _select,
                     sectionsApi: widget.sectionsApi,
+                    showQuickCapture: false,
                   )
                 : view != null
                 ? DueTasksView(
@@ -1524,6 +1404,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     onOpenProject: _select,
                     labels: _labels,
                     sectionsApi: widget.sectionsApi,
+                    showQuickCapture: false,
                   )
                 : selected == null
                 ? _ProjectPage(loading: widget.projects.isLoading)
@@ -1545,7 +1426,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       token: widget.token,
                       moveTargets: () => widget.projects.projects,
                       labels: _labels,
-                      showQuickCapture: wide,
+                      showQuickCapture: false,
                     ),
                   )
                 : ProjectTasksView(
@@ -1557,7 +1438,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     token: widget.token,
                     moveTargets: () => widget.projects.projects,
                     showTitle: true,
-                    showQuickCapture: wide,
+                    showQuickCapture: false,
                     labels: _labels,
                   );
             // Changing project fades through instead of cutting.
@@ -1640,42 +1521,31 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   backgroundColor: Soft.ground(context),
                   child: _sidebar(),
                 ),
-                bottomNavigationBar: _approvedNav(),
-                floatingActionButtonLocation:
-                    FloatingActionButtonLocation.startFloat,
-                floatingActionButton: PressDepth(
-                  borderRadius: BorderRadius.circular(18),
-                  child: FloatingActionButton(
-                    key: const ValueKey('menval-create-fab'),
-                    shape: const CircleBorder(),
-                    tooltip: _section == 4 ? 'عادت جدید' : 'کار جدید',
-                    onPressed: _section == 4 ? _createHabitFromFab : _quickAdd,
-                    child: const Icon(Icons.add_rounded),
-                  ),
-                ),
-                body: Row(
+                bottomNavigationBar: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Expanded(
-                      child: Column(
-                        children: [
-                          if (_tracker != null)
-                            ActiveTimeBar(
-                              tracker: _tracker,
-                              onOpen: () => _switchSection(3),
-                            ),
-                          if (_tracker != null)
-                            TrackerMessage(tracker: _tracker),
-                          Expanded(
-                            child: KeyedSubtree(
-                              key: ValueKey(_captureRevision),
-                              child: page,
-                            ),
-                          ),
-                        ],
+                    if (_section == 0 || _section == 1 || _section == 4)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.fromSTEB(
+                          16,
+                          4,
+                          16,
+                          8,
+                        ),
+                        child: Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: _createButton(),
+                        ),
                       ),
-                    ),
+                    _approvedNav(),
                   ],
                 ),
+                floatingActionButtonLocation:
+                    FloatingActionButtonLocation.startFloat,
+                floatingActionButton: _section == 2 || _section == 3
+                    ? _createButton()
+                    : null,
+                body: SafeArea(top: false, child: _pageBody(page)),
               );
             }
             return Scaffold(
@@ -1687,10 +1557,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   builder: (context, _) => _sidebar(),
                 ),
               ),
-              bottomNavigationBar:
-                  content is ProjectTasksView || content is ProjectWorkspace
-                  ? null
-                  : _captureBar(),
               body: SafeArea(
                 child: Row(
                   children: [
@@ -1702,19 +1568,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                             padding: const EdgeInsets.fromLTRB(32, 26, 32, 24),
                             child: _desktopSearch(),
                           ),
-                          if (_tracker != null)
-                            ActiveTimeBar(
-                              tracker: _tracker,
-                              onOpen: () => _switchSection(3),
-                            ),
-                          if (_tracker != null)
-                            TrackerMessage(tracker: _tracker),
-                          Expanded(
-                            child: KeyedSubtree(
-                              key: ValueKey(_captureRevision),
-                              child: page,
-                            ),
-                          ),
+                          _workspaceHeader(),
+                          Expanded(child: _pageBody(page)),
                         ],
                       ),
                     ),

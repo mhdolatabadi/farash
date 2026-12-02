@@ -110,7 +110,7 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('menval-create-fab')));
         await tester.pumpAndSettle();
         await tester.enterText(
-          find.byKey(const ValueKey('quick-add-title')),
+          find.byKey(const ValueKey('inline-task-title')),
           'پیش‌نویس محفوظ',
         );
         tester.view.viewInsets = const FakeViewPadding(bottom: 160);
@@ -118,7 +118,7 @@ void main() {
         expect(find.text('پیش‌نویس محفوظ'), findsOneWidget);
         expect(tester.takeException(), isNull);
         tester.view.viewInsets = const FakeViewPadding();
-        await tester.tap(find.byTooltip('بستن').last);
+        await tester.tap(find.byTooltip('بستن افزودن کار'));
         await tester.pumpAndSettle();
       }
       // Panels never nest.
@@ -140,17 +140,22 @@ void main() {
         await tester.scrollUntilVisible(last, 80, scrollable: taskList);
         await tester.drag(taskList, const Offset(0, -400));
         await tester.pumpAndSettle();
-        final capture = tester.getRect(
-          layout.$2.width < sidebarBreakpoint
-              ? find.byKey(const ValueKey('menval-create-fab'))
-              : find.byType(QuickAddBar),
+        final listBounds = tester.getRect(find.byType(ProjectTasksView));
+        expect(
+          tester.getRect(last).bottom,
+          lessThanOrEqualTo(listBounds.bottom),
         );
-        expect(tester.getRect(last).bottom, lessThanOrEqualTo(capture.top));
+        if (layout.$2.width < sidebarBreakpoint) {
+          final create = tester.getRect(
+            find.byKey(const ValueKey('menval-create-fab')),
+          );
+          expect(listBounds.bottom, lessThanOrEqualTo(create.top));
+        }
         await tester.drag(taskList, const Offset(0, 800));
         await tester.pumpAndSettle();
       }
       if (layout.$2.width >= sidebarBreakpoint) {
-        expect(find.byType(QuickAddBar), findsOneWidget);
+        expect(find.byType(QuickAddBar), findsNothing);
         expect(find.byKey(const ValueKey('inline-task-title')), findsNothing);
       }
       await _capture(tester, captureKey, layout.$1);

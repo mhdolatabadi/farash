@@ -3,7 +3,7 @@ import 'package:menval/core/settings/start_view.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:menval/features/tasks/presentation/due_tasks_view.dart';
-import 'package:menval/features/tasks/presentation/quick_add_dialog.dart';
+import 'package:menval/features/tasks/presentation/inline_task_composer.dart';
 import 'package:menval/features/tasks/presentation/project_tasks_view.dart';
 import 'package:menval/features/home/home_screen.dart';
 import 'package:menval/features/projects/application/projects_controller.dart';
@@ -289,23 +289,25 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('q opens one capture dialog and leaves typing alone', (
+  testWidgets('q opens one inline composer and leaves typing alone', (
     tester,
   ) async {
     await pumpHome(tester, size: const Size(1200, 800));
-    await tester.tap(find.byType(TextField).first);
+    await tester.tap(find.byKey(const ValueKey('menval-create-fab')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('inline-task-title')));
     await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
     await tester.pumpAndSettle();
-    expect(find.byType(QuickAddDialog), findsNothing);
+    expect(find.byType(InlineTaskComposer), findsOneWidget);
 
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
     await tester.pumpAndSettle();
-    expect(find.byType(QuickAddDialog), findsOneWidget);
+    expect(find.byType(InlineTaskComposer), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
     await tester.pumpAndSettle();
-    expect(find.byType(QuickAddDialog), findsOneWidget);
+    expect(find.byType(InlineTaskComposer), findsOneWidget);
     await tester.enterText(find.byType(TextField).last, 'q task');
     expect(
       tester.widget<TextField>(find.byType(TextField).last).controller!.text,
@@ -335,32 +337,55 @@ void main() {
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
     await tester.pumpAndSettle();
-    expect(find.byType(QuickAddDialog), findsNothing);
+    expect(find.byType(InlineTaskComposer), findsNothing);
     navigator.pop();
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
     await tester.pumpAndSettle();
-    expect(find.byType(QuickAddDialog), findsOneWidget);
+    expect(find.byType(InlineTaskComposer), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('shared FAB opens bottom sheet and creates a task', (
-    tester,
-  ) async {
+  testWidgets('shared FAB opens inline and creates a task', (tester) async {
     await pumpHome(tester, size: const Size(400, 800));
     await tester.tap(find.byKey(const ValueKey('menval-create-fab')));
     await tester.pumpAndSettle();
-    expect(find.byType(QuickAddDialog), findsOneWidget);
+    expect(find.byType(InlineTaskComposer), findsOneWidget);
     await tester.enterText(
-      find.byKey(const ValueKey('quick-add-title')),
+      find.byKey(const ValueKey('inline-task-title')),
       'کار تازه',
     );
-    await tester.tap(find.text('افزودن کار'));
     await tester.pumpAndSettle();
-    expect(find.byType(QuickAddDialog), findsNothing);
-    expect(find.textContaining('اضافه شد'), findsWidgets);
+    await tester.tap(find.byKey(const ValueKey('inline-task-submit')));
+    await tester.pumpAndSettle();
+    expect(find.byType(InlineTaskComposer), findsOneWidget);
+    expect(find.text('کار تازه'), findsOneWidget);
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const ValueKey('inline-task-title')))
+          .controller!
+          .text,
+      isEmpty,
+    );
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'focus primary action stays visible beside the floating capture control',
+    (tester) async {
+      await pumpHome(tester, size: const Size(393, 830));
+      await openCompact(tester, 'تمرکز');
+      final start = find.text('شروع تمرکز');
+      expect(start.hitTestable(), findsOneWidget);
+      expect(
+        tester.getRect(start).bottom,
+        lessThan(
+          tester.getRect(find.byKey(const ValueKey('menval-create-fab'))).top,
+        ),
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('secondary screens share the creation FAB', (tester) async {
     await pumpHome(tester, size: const Size(320, 740));
@@ -368,18 +393,18 @@ void main() {
     expect(find.byKey(const ValueKey('inline-task-title')), findsNothing);
     await tester.tap(find.byKey(const ValueKey('menval-create-fab')));
     await tester.pumpAndSettle();
-    expect(find.byType(QuickAddDialog), findsOneWidget);
+    expect(find.byType(InlineTaskComposer), findsOneWidget);
     await tester.enterText(
-      find.byKey(const ValueKey('quick-add-title')),
+      find.byKey(const ValueKey('inline-task-title')),
       'کار زمان‌دار',
     );
-    await tester.tap(find.byTooltip('بستن').last);
+    await tester.tap(find.byTooltip('بستن افزودن کار'));
     await tester.pumpAndSettle();
-    expect(find.byType(QuickAddDialog), findsNothing);
+    expect(find.byType(InlineTaskComposer), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('advanced capture is a bottom sheet, not a side drawer', (
+  testWidgets('capture stays inside the page without a note field', (
     tester,
   ) async {
     await pumpHome(tester, size: const Size(400, 800));
@@ -387,10 +412,11 @@ void main() {
     expect(find.byKey(const ValueKey('approved-nav-0')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('menval-create-fab')));
     await tester.pumpAndSettle();
-    expect(find.byType(QuickAddDialog), findsOneWidget);
-    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.byType(InlineTaskComposer), findsOneWidget);
+    expect(find.byType(BottomSheet), findsNothing);
     expect(find.byType(AlertDialog), findsNothing);
-    expect(find.text('تاریخ و ساعت (اختیاری)'), findsOneWidget);
+    expect(find.text('تاریخ و ساعت'), findsOneWidget);
+    expect(find.text('یادداشت'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }
