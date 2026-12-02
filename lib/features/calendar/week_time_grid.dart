@@ -67,7 +67,6 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final scheme = Theme.of(context).colorScheme;
-      final settings = CalendarScope.of(context);
       // Keep all seven weekday lanes visible on mobile without horizontal scroll.
       final rtl = Directionality.of(context) == TextDirection.rtl;
       final width = constraints.maxWidth;

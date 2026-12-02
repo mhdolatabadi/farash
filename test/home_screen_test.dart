@@ -126,11 +126,6 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> openDesktopTools(WidgetTester tester) async {
-    await tester.tap(find.byTooltip('ابزارها و پروژه‌ها'));
-    await tester.pumpAndSettle();
-  }
-
   Future<void> openCompact(WidgetTester tester, String label) async {
     if (label == 'امروز') {
       await tester.tap(find.byKey(const ValueKey('approved-nav-0')));

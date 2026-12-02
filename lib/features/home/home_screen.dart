@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:menval/core/settings/theme_preferences.dart';
-
 import 'package:menval/app/app_configuration.dart';
 import 'package:menval/features/focus/focus_session_storage.dart';
 import 'package:menval/features/calendar/task_calendar_view.dart';
@@ -2188,10 +2186,9 @@ class _AccountRow extends StatelessWidget {
 
 /// Search as a field sunk into the ground; it opens the search page.
 class _SearchField extends StatelessWidget {
-  const _SearchField({required this.onTap, this.height = 40});
+  const _SearchField({required this.onTap});
 
   final VoidCallback onTap;
-  final double height;
 
   @override
   Widget build(BuildContext context) {
@@ -2210,7 +2207,7 @@ class _SearchField extends StatelessWidget {
           child: InkWell(
             onTap: onTap,
             child: SizedBox(
-              height: height,
+              height: 40,
               child: Row(
                 children: [
                   const SizedBox(width: 12),
