@@ -23,6 +23,7 @@ import 'package:menval/core/calendar/calendar_settings.dart';
 import 'package:menval/features/tasks/presentation/board_view.dart';
 import 'package:menval/features/tasks/presentation/section_dialogs.dart';
 import 'package:menval/features/tasks/presentation/task_detail_sheet.dart';
+import 'package:menval/features/time_tracking/time_tracking.dart';
 import 'package:menval/features/tasks/presentation/task_messages.dart';
 import 'package:menval/features/tasks/presentation/task_tile.dart';
 
@@ -190,7 +191,7 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
   });
 
   Task? _editingTask;
-  var _editorKey = GlobalKey();
+  var _editorKey = GlobalKey<TaskDetailEditorState>();
   final _captureKey = GlobalKey();
 
   /// Tasks picked for a bulk change; a long press starts picking.
@@ -230,9 +231,13 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
   }
 
   Future<void> _open(Task task) async {
-    if ((context.size?.width ?? 0) >= 820) {
+    if (_editingTask?.id == task.id) return;
+    if (!await (_editorKey.currentState?.canLeave() ?? Future.value(true)) ||
+        !mounted)
+      return;
+    if ((context.size?.width ?? 0) >= 720) {
       setState(() {
-        _editorKey = GlobalKey();
+        _editorKey = GlobalKey<TaskDetailEditorState>();
         _editingTask = task;
       });
       return;
@@ -415,7 +420,7 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
             }
           },
         );
-        final wide = constraints.maxWidth >= 820;
+        final wide = constraints.maxWidth >= 720;
         final task = _editingTask;
         final listWidth = task != null && wide
             ? constraints.maxWidth - _editorWidth - 12
@@ -470,6 +475,7 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
           task: task,
           projects: widget.moveTargets(),
           labels: widget.labels,
+          tracker: TrackerScope.of(context),
           onResult: _editorResult,
         );
         if (!wide) return editor;
@@ -712,7 +718,9 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
                                 : Colors.transparent,
                             child: HoverRegion(
                               child: TaskTile(
-                                selected: _selected.contains(task.id),
+                                selected:
+                                    _selected.contains(task.id) ||
+                                    _editingTask?.id == task.id,
                                 onLongPress: () => _toggleSelected(task),
                                 // A row folding away shows as checked meanwhile.
                                 task: _leaving.containsKey(task.id)
@@ -840,7 +848,7 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
 }
 
 /// The side sheet's width beside the list.
-const _editorWidth = 400.0;
+const _editorWidth = 340.0;
 
 /// Where no app bar names the project: how many tasks are open, and the
 /// completed-tasks toggle beside them.
