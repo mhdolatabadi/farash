@@ -233,8 +233,9 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
   Future<void> _open(Task task) async {
     if (_editingTask?.id == task.id) return;
     if (!await (_editorKey.currentState?.canLeave() ?? Future.value(true)) ||
-        !mounted)
+        !mounted) {
       return;
+    }
     if ((context.size?.width ?? 0) >= 720) {
       setState(() {
         _editorKey = GlobalKey<TaskDetailEditorState>();
