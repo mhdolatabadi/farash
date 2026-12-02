@@ -127,8 +127,11 @@ class TaskTile extends StatelessWidget {
                     _PriorityCheck(task: task, onToggle: onToggle),
                     const SizedBox(width: 4),
                     Expanded(
-                      child: LayoutBuilder(
-                        builder: (context, constraints) {
+                      // Today uses SliverFillRemaining(hasScrollBody: false),
+                      // which queries intrinsic heights. Keep this subtree free
+                      // of LayoutBuilder so the row can answer that query.
+                      child: Builder(
+                        builder: (context) {
                           final title = Text(
                             task.title,
                             maxLines: 2,
@@ -149,7 +152,7 @@ class TaskTile extends StatelessWidget {
                             showToday: showToday,
                             showDue: showDue,
                           );
-                          if (constraints.maxWidth < 320 ||
+                          if (MediaQuery.sizeOf(context).width < 600 ||
                               MediaQuery.textScalerOf(context).scale(1) > 1.3) {
                             return Padding(
                               padding: const EdgeInsets.symmetric(
@@ -170,8 +173,8 @@ class TaskTile extends StatelessWidget {
                               Expanded(child: title),
                               const SizedBox(width: Space.sm),
                               ConstrainedBox(
-                                constraints: BoxConstraints(
-                                  maxWidth: constraints.maxWidth * 0.45,
+                                constraints: const BoxConstraints(
+                                  maxWidth: 120,
                                 ),
                                 child: dates,
                               ),
