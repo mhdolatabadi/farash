@@ -1521,7 +1521,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 bottomNavigationBar: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (_section != 5)
+                    if (_section == 0 || _section == 1 || _section == 4)
                       Padding(
                         padding: const EdgeInsetsDirectional.fromSTEB(
                           16,
@@ -1537,6 +1537,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     _approvedNav(),
                   ],
                 ),
+                floatingActionButtonLocation:
+                    FloatingActionButtonLocation.startFloat,
+                floatingActionButton: _section == 2 || _section == 3
+                    ? _createButton()
+                    : null,
                 body: SafeArea(top: false, child: _pageBody(page)),
               );
             }

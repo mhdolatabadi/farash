@@ -370,6 +370,23 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'focus primary action stays visible beside the floating capture control',
+    (tester) async {
+      await pumpHome(tester, size: const Size(400, 844));
+      await openCompact(tester, 'تمرکز');
+      final start = find.text('شروع تمرکز');
+      expect(start.hitTestable(), findsOneWidget);
+      expect(
+        tester.getRect(start).bottom,
+        lessThan(
+          tester.getRect(find.byKey(const ValueKey('menval-create-fab'))).top,
+        ),
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('secondary screens share the creation FAB', (tester) async {
     await pumpHome(tester, size: const Size(320, 740));
     await openCompact(tester, 'تمرکز');
