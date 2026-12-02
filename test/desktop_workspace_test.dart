@@ -51,12 +51,6 @@ class _WorkspaceApi extends FakeTasksApi
 }
 
 void main() {
-  setUp(() {
-    debugDisableShadows = false;
-  });
-  tearDown(() {
-    debugDisableShadows = true;
-  });
   setUpAll(() async {
     final textFonts = FontLoader('Vazirmatn');
     for (final weight in ['Regular', 'Medium', 'Bold']) {

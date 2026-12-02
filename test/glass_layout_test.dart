@@ -20,8 +20,6 @@ import 'support/fake_projects_api.dart';
 import 'support/fake_tasks_api.dart';
 
 void main() {
-  setUp(() => debugDisableShadows = false);
-  tearDown(() => debugDisableShadows = true);
   setUpAll(() async {
     final font = FontLoader('Vazirmatn')
       ..addFont(rootBundle.load('assets/fonts/Vazirmatn-Regular.ttf'));

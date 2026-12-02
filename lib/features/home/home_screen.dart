@@ -860,11 +860,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       enabled: enabled,
       onTap: enabled ? () => _switchSection(section) : null,
     );
+    final interactiveTile = Material(
+      type: MaterialType.transparency,
+      child: tile,
+    );
     return PressDepth(
       enabled: enabled,
       child: selected
-          ? SoftWell(radius: 12, padding: EdgeInsets.zero, child: tile)
-          : tile,
+          ? SoftWell(
+              radius: 12,
+              padding: EdgeInsets.zero,
+              child: interactiveTile,
+            )
+          : interactiveTile,
     );
   }
 
