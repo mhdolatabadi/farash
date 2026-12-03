@@ -76,7 +76,7 @@ application ID is `ir.mhdolatabadi.farash`. The APK talks to
 `https://farash.mhdolatabadi.ir`; set the repository variable
 `FARASH_API_BASE_URL` to point it elsewhere.
 
-The app icon is a white check on teal. To change it, edit
+The app icon is a black check on warm ivory. To change it, edit
 `web/icons/icon.svg` and run `NODE_PATH=$(npm root -g) node tool/render_icons.js`
 (needs Node and Playwright) to regenerate the Android, web and loading-screen
 PNGs.
