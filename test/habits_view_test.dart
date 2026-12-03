@@ -206,6 +206,10 @@ void main() {
     final controller = await pump(tester, seeded(), size: const Size(320, 700));
     final name = find.text('ورزش صبحگاهی');
     final nameBounds = tester.getRect(name);
+    final todayCell = find.byKey(
+      ValueKey('${controller.all.first.id}-${dayKey(today)}'),
+    );
+    final todayBounds = tester.getRect(todayCell);
     final history = find.byKey(
       ValueKey('habit-history-${controller.all.first.id}'),
     );
@@ -227,6 +231,8 @@ void main() {
       expect(row.controller!.offset, closeTo(offset, 0.1));
     }
     expect(tester.getRect(name), nameBounds);
+    expect(tester.getRect(todayCell), todayBounds);
+    expect(todayCell.hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -258,7 +264,7 @@ void main() {
     expect(scroll().offset, 0);
     await tester.tap(find.byTooltip('روزهای قدیمی‌تر'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('امروز'));
+    await tester.tap(find.widgetWithText(TextButton, 'امروز'));
     await tester.pumpAndSettle();
     expect(scroll().offset, 0);
     expect(api.calls.length, before);

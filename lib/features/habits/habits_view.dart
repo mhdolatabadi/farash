@@ -168,7 +168,8 @@ class _HabitsViewState extends State<HabitsView> {
                         controller: _historyController('header'),
                         today: _c.today,
                         columns: columns,
-                        viewportWidth: width - 48 - nameWidth - _streakWidth,
+                        viewportWidth:
+                            width - 48 - nameWidth - _streakWidth - cellWidth,
                         settings: CalendarScope.of(context),
                         action: widget.embedded
                             ? _FilterMenu(controller: _c)
@@ -403,14 +404,13 @@ class _HistoryNavigation extends StatelessWidget {
       final extent = controller.hasClients
           ? controller.position.viewportDimension
           : viewportWidth;
-      final newest = (offset / habitCellWidth)
-          .floor()
-          .clamp(0, columns - 1)
-          .toInt();
-      final oldest = ((offset + extent) / habitCellWidth - 1)
-          .ceil()
-          .clamp(newest, columns - 1)
-          .toInt();
+      final newest = offset == 0
+          ? 0
+          : ((offset / habitCellWidth).floor() + 1).clamp(1, columns - 1);
+      final oldest = ((offset + extent) / habitCellWidth).ceil().clamp(
+        newest,
+        columns - 1,
+      );
       final first = dayDate(today - oldest);
       final last = dayDate(today - newest);
       final firstParts = formatDate(first, settings).split(' ');
@@ -592,6 +592,7 @@ class _DayHeader extends SliverPersistentHeaderDelegate {
             ),
           ),
         ),
+        SizedBox(width: cellWidth, child: _dateLabel(context, 0)),
         Expanded(
           child: SingleChildScrollView(
             key: const ValueKey('habit-history-header'),
@@ -599,50 +600,8 @@ class _DayHeader extends SliverPersistentHeaderDelegate {
             controller: controller,
             child: Row(
               children: [
-                for (var i = 0; i < columns; i++)
-                  SizedBox(
-                    width: cellWidth,
-                    child: ExcludeSemantics(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            weekdayInitials[dayDate(today - i).weekday - 1],
-                            maxLines: 1,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                          Container(
-                            width: max(
-                              24,
-                              MediaQuery.textScalerOf(context).scale(12) * 1.6,
-                            ),
-                            height: max(
-                              24,
-                              MediaQuery.textScalerOf(context).scale(12) * 1.6,
-                            ),
-                            alignment: Alignment.center,
-                            decoration: i == 0
-                                ? BoxDecoration(
-                                    color: theme.colorScheme.primary,
-                                    shape: BoxShape.circle,
-                                  )
-                                : null,
-                            child: Text(
-                              persianDigits(dayOfMonth(today - i, settings)),
-                              maxLines: 1,
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: i == 0
-                                    ? theme.colorScheme.onPrimary
-                                    : theme.colorScheme.onSurface,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                for (var i = 1; i < columns; i++)
+                  SizedBox(width: cellWidth, child: _dateLabel(context, i)),
               ],
             ),
           ),
@@ -660,6 +619,35 @@ class _DayHeader extends SliverPersistentHeaderDelegate {
       ],
     ),
   );
+
+  Widget _dateLabel(BuildContext context, int offset) {
+    final day = today - offset;
+    final primary = offset == 0;
+    final scheme = theme.colorScheme;
+    return ExcludeSemantics(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            primary ? 'امروز' : weekdayInitials[dayDate(day).weekday - 1],
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: primary ? scheme.onSurface : scheme.onSurfaceVariant,
+              fontWeight: primary ? FontWeight.w700 : null,
+            ),
+          ),
+          Text(
+            persianDigits(dayOfMonth(day, settings)),
+            maxLines: 1,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: primary ? scheme.onSurface : scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   bool shouldRebuild(_DayHeader old) =>
@@ -729,6 +717,26 @@ class HabitRow extends StatelessWidget {
     final theme = Theme.of(context);
     final color = theme.colorScheme.onSurface;
     final settings = CalendarScope.of(context);
+    Widget check(int offset) {
+      final day = stats.today - offset;
+      return SizedBox(
+        height: height,
+        child: CheckCell(
+          key: ValueKey('${habit.id}-${dayKey(day)}'),
+          habit: habit,
+          stats: stats,
+          width: cellWidth,
+          day: day,
+          label: relativeDay(
+            dayDate(day),
+            settings,
+            today: dayDate(stats.today),
+          ),
+          onTap: () => recordDay(context, controller, habit, day),
+        ),
+      );
+    }
+
     // Raised compact rows sit inside a single lower surface.
     return DecoratedBox(
       decoration: const BoxDecoration(),
@@ -777,38 +785,20 @@ class HabitRow extends StatelessWidget {
                 ),
               ),
 
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: check(0),
+              ),
               Expanded(
                 child: SingleChildScrollView(
                   key: ValueKey('habit-history-${habit.id}'),
                   scrollDirection: Axis.horizontal,
                   controller: historyController,
                   child: Row(
-                    children: [
-                      for (var i = 0; i < columns; i++)
-                        SizedBox(
-                          height: height,
-                          child: CheckCell(
-                            key: ValueKey(
-                              '${habit.id}-${dayKey(stats.today - i)}',
-                            ),
-                            habit: habit,
-                            stats: stats,
-                            width: cellWidth,
-                            day: stats.today - i,
-                            label: relativeDay(
-                              dayDate(stats.today - i),
-                              settings,
-                              today: dayDate(stats.today),
-                            ),
-                            onTap: () => recordDay(
-                              context,
-                              controller,
-                              habit,
-                              stats.today - i,
-                            ),
-                          ),
-                        ),
-                    ],
+                    children: [for (var i = 1; i < columns; i++) check(i)],
                   ),
                 ),
               ),
@@ -961,6 +951,7 @@ class CheckCell extends StatelessWidget {
     }
     return Semantics(
       button: true,
+      container: true,
       label: '${habit.name}، $label: $state',
       excludeSemantics: true,
       child: InkWell(

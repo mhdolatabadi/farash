@@ -147,16 +147,7 @@ class _DueTasksViewState extends State<DueTasksView> {
     final task = _editingTask;
     final controller = _editorController;
     final detailWidth = width < 1000 ? 232.0 : 288.0;
-    if (task == null || controller == null) {
-      if (!_bento || !widget.hideHeader || width < 760) return list;
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(child: list),
-          SizedBox(width: detailWidth + 24),
-        ],
-      );
-    }
+    if (task == null || controller == null) return list;
     final editor = TaskDetailEditor(
       key: _editorKey,
       controller: controller,
@@ -747,9 +738,7 @@ class _DueTasksViewState extends State<DueTasksView> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final totalWidth = constraints.maxWidth;
-        final width =
-            totalWidth >= 760 &&
-                (_editingTask != null || (_bento && widget.hideHeader))
+        final width = totalWidth >= 760 && _editingTask != null
             ? totalWidth - (totalWidth < 1000 ? 232 : 288) - 24
             : totalWidth;
         // All task lists use a readable measure, including Today.
@@ -818,10 +807,10 @@ class _DueTasksViewState extends State<DueTasksView> {
                   ),
                 ),
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(
-                  inset,
+                padding: EdgeInsetsDirectional.fromSTEB(
+                  _bento && widget.hideHeader ? 0 : inset,
                   0,
-                  inset,
+                  _bento && widget.hideHeader ? inset * 2 : inset,
                   widget.hideHeader ? 96 : 32,
                 ),
                 sliver: body,

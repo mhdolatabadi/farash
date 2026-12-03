@@ -302,12 +302,56 @@ class TaskDetailEditorState extends State<TaskDetailEditor> {
     // bottom sheet it is the sheet itself, over a scrim, with no pane of
     // its own.
     final side = widget.onResult != null;
+    final heading = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // The title is the sheet's heading, not a form box.
+        Expanded(
+          child: TextFormField(
+            key: const ValueKey('task-title'),
+            controller: _title,
+            maxLength: 500,
+            buildCounter: _counterNearLimit,
+            minLines: 1,
+            maxLines: 4,
+            style:
+                (side
+                        ? theme.textTheme.titleMedium
+                        : theme.textTheme.headlineSmall)
+                    ?.copyWith(
+                      fontFamily: 'Vazirmatn',
+                      fontWeight: FontWeight.w700,
+                    ),
+            decoration: _bare(theme, 'عنوان کار'),
+            validator: (value) =>
+                (value ?? '').trim().isEmpty ? 'عنوان کار را بنویسید.' : null,
+          ),
+        ),
+        IconButton(
+          tooltip: 'بستن ویرایشگر',
+          onPressed: _saving ? null : _dismiss,
+          icon: const Icon(Icons.close),
+        ),
+      ],
+    );
     final body = Form(
       key: _formKey,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (side) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                'جزئیات کار',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            heading,
+          ],
           // A side sheet keeps its actions at the bottom edge; a bottom
           // sheet is as tall as its content.
           Flexible(
@@ -323,46 +367,7 @@ class TaskDetailEditorState extends State<TaskDetailEditor> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (side)
-                    Text(
-                      'جزئیات کار',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // The title is the sheet's heading, not a form box.
-                      Expanded(
-                        child: TextFormField(
-                          key: const ValueKey('task-title'),
-                          controller: _title,
-                          maxLength: 500,
-                          buildCounter: _counterNearLimit,
-                          minLines: 1,
-                          maxLines: 4,
-                          style:
-                              (side
-                                      ? theme.textTheme.titleMedium
-                                      : theme.textTheme.headlineSmall)
-                                  ?.copyWith(
-                                    fontFamily: 'Vazirmatn',
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                          decoration: _bare(theme, 'عنوان کار'),
-                          validator: (value) => (value ?? '').trim().isEmpty
-                              ? 'عنوان کار را بنویسید.'
-                              : null,
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'بستن ویرایشگر',
-                        onPressed: _saving ? null : _dismiss,
-                        icon: const Icon(Icons.close),
-                      ),
-                    ],
-                  ),
+                  if (!side) heading,
                   const SizedBox(height: 12),
                   // The properties sit in one well, the checklist and
                   // subtasks in another.
@@ -922,7 +927,7 @@ class _SubtasksState extends State<_Subtasks> {
           _ActionRow(
             onTap: widget.onIndent,
             icon: Icons.format_indent_increase,
-            label: 'زیرکارِ کار بالایی',
+            label: 'تبدیل به زیرکارِ ردیف قبل',
           ),
         if (parent != null)
           _ActionRow(
