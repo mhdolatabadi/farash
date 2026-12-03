@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -89,6 +90,42 @@ void expectVisibleWeek(WidgetTester tester, {required double bottom}) {
 }
 
 void main() {
+  for (final kind in [PointerDeviceKind.mouse, PointerDeviceKind.touch]) {
+    testWidgets('calendar range selection prefills and saves with $kind', (
+      tester,
+    ) async {
+      final api = FakeCalendarEventsApi();
+      await pumpCalendar(tester, api);
+      final monday = find.byKey(const ValueKey('week-time-lane-2026-11-23'));
+      final lane = tester.getRect(monday);
+      final point = Offset(lane.center.dx, lane.top + 9 * 48);
+      final gesture = await tester.startGesture(point, kind: kind);
+      if (kind == PointerDeviceKind.touch) {
+        await tester.pump(kLongPressTimeout);
+      }
+      await gesture.moveBy(const Offset(0, 60));
+      await tester.pump();
+      expect(find.text('۰۹:۰۰–۱۰:۱۵'), findsOneWidget);
+      await gesture.up();
+      await tester.pumpAndSettle();
+      final start = find.byKey(const ValueKey('event-start'));
+      final end = find.byKey(const ValueKey('event-end'));
+      expect(tester.widget<TextField>(start).controller!.text, '09:00');
+      expect(tester.widget<TextField>(end).controller!.text, '10:15');
+      expect(api.rows, isEmpty);
+      await tester.enterText(find.byKey(const ValueKey('event-title')), 'جلسه');
+      await tester.tap(find.byTooltip('ذخیرهٔ رویداد'));
+      await tester.pumpAndSettle();
+      final row = api.rows.single;
+      final date = DateTime.parse(row['start_at'] as String).toLocal();
+      expect((date.day, date.hour, date.minute), (23, 9, 0));
+      expect(
+        DateTime.parse(row['end_at'] as String).difference(date),
+        const Duration(minutes: 75),
+      );
+    });
+  }
+
   testWidgets(
     'inline creation keeps calendar visible and accepts Persian times',
     (tester) async {

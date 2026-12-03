@@ -45,6 +45,7 @@ class _TaskCalendarViewState extends State<TaskCalendarView> {
   bool _showMonth = false;
   bool _composing = false;
   CalendarEvent? _editing;
+  (int, int)? _initialRange;
   List<CalendarEvent> _events = const [];
 
   @override
@@ -54,15 +55,27 @@ class _TaskCalendarViewState extends State<TaskCalendarView> {
   }
 
   void _createEvent() {
-    if (widget.events == null) return;
+    if (widget.events == null || _composing) return;
     setState(() {
       _showMonth = false;
       _editing = null;
+      _initialRange = null;
+      _composing = true;
+    });
+  }
+
+  void _createEventFromRange(DateTime day, int start, int end) {
+    if (widget.events == null || _composing) return;
+    setState(() {
+      _selected = day;
+      _editing = null;
+      _initialRange = (start, end);
       _composing = true;
     });
   }
 
   void _openEvent(CalendarEvent event) => setState(() {
+    _initialRange = null;
     _editing = event;
     _composing = true;
   });
@@ -326,6 +339,7 @@ class _TaskCalendarViewState extends State<TaskCalendarView> {
                           day: _selected,
                           weekStart: _start,
                           existing: _editing,
+                          initialRange: _initialRange,
                           onSaved: _savedEvent,
                           onDeleted: _deletedEvent,
                           onCancel: () => setState(() => _composing = false),
@@ -362,14 +376,20 @@ class _TaskCalendarViewState extends State<TaskCalendarView> {
                                         top: 4,
                                         bottom: 8,
                                       ),
-                                      child: SoftWell(
-                                        radius: 34,
-                                        padding: const EdgeInsets.all(4),
+                                      child: Material(
+                                        color: Soft.surface(context),
+                                        borderRadius: BorderRadius.circular(34),
+                                        clipBehavior: Clip.antiAlias,
                                         child: WeekTimeGrid(
                                           start: _start,
                                           tasks: _tasks,
                                           events: _events,
                                           onOpenEvent: _openEvent,
+                                          onSelectTimeRange:
+                                              widget.events == null ||
+                                                  _composing
+                                              ? null
+                                              : _createEventFromRange,
                                           selected: _selected,
                                           now: (widget.now ?? DateTime.now)(),
                                           onSelectDay: _selectDay,
@@ -382,6 +402,10 @@ class _TaskCalendarViewState extends State<TaskCalendarView> {
                                       tasks: _tasks,
                                       events: _events,
                                       onOpenEvent: _openEvent,
+                                      onSelectTimeRange:
+                                          widget.events == null || _composing
+                                          ? null
+                                          : _createEventFromRange,
                                       selected: _selected,
                                       now: (widget.now ?? DateTime.now)(),
                                       onSelectDay: _selectDay,
