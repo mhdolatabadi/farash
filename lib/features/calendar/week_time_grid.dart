@@ -6,6 +6,7 @@ import 'package:menval/core/text/persian_digits.dart';
 import 'package:menval/features/calendar/week_event_layout.dart';
 import 'package:menval/features/calendar/calendar_event.dart';
 import 'package:menval/features/tasks/data/task.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:menval/app/press_depth.dart';
 import 'package:menval/app/soft.dart';
@@ -23,6 +24,7 @@ class WeekTimeGrid extends StatefulWidget {
     required this.onOpenTask,
     this.events = const [],
     this.onOpenEvent,
+    this.onSelectTimeRange,
   });
 
   final DateTime start;
@@ -33,6 +35,7 @@ class WeekTimeGrid extends StatefulWidget {
   final ValueChanged<Task> onOpenTask;
   final List<CalendarEvent> events;
   final ValueChanged<CalendarEvent>? onOpenEvent;
+  final void Function(DateTime day, int start, int end)? onSelectTimeRange;
 
   @override
   State<WeekTimeGrid> createState() => _WeekTimeGridState();
@@ -98,23 +101,10 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
         widget.start,
         events: widget.events,
       );
-      final maxAllDay = allDay.fold<int>(
-        0,
-        (previous, value) => math.max(previous, value.length),
-      );
-      const allDayFontSize = 11.0;
-      const allDayLineHeight = 1.5;
-      final allDayLabelHeight =
-          (MediaQuery.textScalerOf(context).scale(allDayFontSize) *
-                  allDayLineHeight)
-              .ceilToDouble();
-      final visibleAllDayRows = math.min(maxAllDay, 2);
-      final allDayHeight = math.max(
-        36.0,
-        6 +
-            visibleAllDayRows * (allDayLabelHeight + 7) +
-            (maxAllDay > 2 ? 48 : 0),
-      );
+      final hasAllDay = allDay.any((tasks) => tasks.isNotEmpty);
+      final allDayHeight = hasAllDay
+          ? math.max(54.0, MediaQuery.textScalerOf(context).scale(30) + 10)
+          : 36.0;
       final todayIndex = daysBetween(widget.start, widget.now);
       final timeY =
           (widget.now.hour * 60 + widget.now.minute) / 60 * _hourHeight;
@@ -162,97 +152,7 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
                     for (var day = 0; day < 7; day++)
                       SizedBox(
                         width: dayWidth,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: scheme.surface,
-                            borderRadius: BorderRadius.circular(8),
-                            boxShadow: [
-                              BoxShadow(
-                                color: scheme.shadow.withValues(alpha: 0.035),
-                                blurRadius: 8,
-                                offset: const Offset(0, 1),
-                              ),
-                            ],
-                          ),
-                          padding: const EdgeInsets.all(3),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              for (final task in allDay[day].take(2))
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 2),
-                                  child: PressDepth(
-                                    child: Material(
-                                      color: scheme.secondaryContainer,
-                                      borderRadius: BorderRadius.circular(5),
-                                      child: InkWell(
-                                        key: ValueKey(
-                                          'week-all-day-${task.id}',
-                                        ),
-                                        onTap: () => widget.onOpenTask(task),
-                                        child: Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 5,
-                                            vertical: 2,
-                                          ),
-                                          child: Text(
-                                            task.title,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontSize: allDayFontSize,
-                                              height: allDayLineHeight,
-                                              color:
-                                                  scheme.onSecondaryContainer,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              if (allDay[day].length > 2)
-                                SizedBox(
-                                  height: 48,
-                                  child: TextButton(
-                                    key: ValueKey(
-                                      'week-all-day-more-${dateKey(days[day])}',
-                                    ),
-                                    onPressed: () {
-                                      widget.onSelectDay(days[day]);
-                                      showModalBottomSheet<void>(
-                                        context: context,
-                                        showDragHandle: true,
-                                        builder: (sheetContext) => SafeArea(
-                                          child: ListView(
-                                            shrinkWrap: true,
-                                            children: [
-                                              for (final task in allDay[day])
-                                                ListTile(
-                                                  title: Text(task.title),
-                                                  onTap: () {
-                                                    Navigator.pop(sheetContext);
-                                                    widget.onOpenTask(task);
-                                                  },
-                                                ),
-                                            ],
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                    child: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: Text(
-                                        '+${persianDigits('${allDay[day].length - 2}')} کار دیگر',
-                                        maxLines: 1,
-                                        softWrap: false,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
+                        child: _allDayCell(days[day], allDay[day]),
                       ),
                     if (rtl)
                       SizedBox(
@@ -286,10 +186,18 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
                             right: rtl ? day * dayWidth + 3 : null,
                             left: rtl ? null : _gutter + day * dayWidth + 3,
                             width: dayWidth - 6,
-                            child: const SoftWell(
-                              radius: 15,
-                              padding: EdgeInsets.zero,
-                              child: SizedBox.expand(),
+                            child: _TimeSelectionLane(
+                              key: ValueKey(
+                                'week-time-lane-${dateKey(days[day])}',
+                              ),
+                              hourHeight: _hourHeight,
+                              onSelected: widget.onSelectTimeRange == null
+                                  ? null
+                                  : (start, end) => widget.onSelectTimeRange!(
+                                      days[day],
+                                      start,
+                                      end,
+                                    ),
                             ),
                           ),
                         // One shared hour gutter keeps each lane aligned.
@@ -349,6 +257,90 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
       );
     },
   );
+
+  Widget _allDayCell(DateTime day, List<Task> tasks) {
+    if (tasks.isEmpty) return const SizedBox.shrink();
+    final first = tasks.first;
+    final multiple = tasks.length > 1;
+    final scheme = Theme.of(context).colorScheme;
+    final style = Theme.of(context).textTheme.labelSmall;
+    return Padding(
+      padding: const EdgeInsets.all(3),
+      child: Material(
+        color: Soft.surface(context),
+        shape: RoundedRectangleBorder(
+          side: Soft.hairline(context),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: InkWell(
+          key: ValueKey(
+            multiple
+                ? 'week-all-day-more-${dateKey(day)}'
+                : 'week-all-day-${first.id}',
+          ),
+          borderRadius: BorderRadius.circular(8),
+          onTap: multiple
+              ? () => _openAllDay(day, tasks)
+              : () => widget.onOpenTask(first),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  first.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: style?.copyWith(color: scheme.onSurface),
+                ),
+                if (multiple)
+                  Text(
+                    '+${persianDigits('${tasks.length - 1}')}',
+                    textDirection: TextDirection.ltr,
+                    semanticsLabel:
+                        '${persianDigits('${tasks.length}')} کار تمام‌روز',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: style?.copyWith(
+                      color: scheme.onSurface,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _openAllDay(DateTime day, List<Task> tasks) {
+    widget.onSelectDay(day);
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            ListTile(
+              title: Text(
+                formatDate(day, CalendarScope.of(context), withWeekday: true),
+              ),
+            ),
+            for (final task in tasks)
+              ListTile(
+                title: Text(task.title),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  widget.onOpenTask(task);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 
   Widget _dayHeader(DateTime day, double width) {
     final settings = CalendarScope.of(context);
@@ -491,6 +483,116 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TimeSelectionLane extends StatefulWidget {
+  const _TimeSelectionLane({
+    super.key,
+    required this.hourHeight,
+    this.onSelected,
+  });
+
+  final double hourHeight;
+  final void Function(int start, int end)? onSelected;
+
+  @override
+  State<_TimeSelectionLane> createState() => _TimeSelectionLaneState();
+}
+
+class _TimeSelectionLaneState extends State<_TimeSelectionLane> {
+  int? _anchor;
+  int? _cursor;
+
+  int _minute(Offset point) =>
+      ((point.dy / widget.hourHeight * 4).round() * 15).clamp(0, 1440);
+
+  void _begin(Offset point) => setState(() {
+    _anchor = math.min(_minute(point), 1425);
+    _cursor = _anchor;
+  });
+
+  void _update(Offset point) => setState(() => _cursor = _minute(point));
+
+  (int, int)? get _range {
+    final anchor = _anchor, cursor = _cursor;
+    if (anchor == null || cursor == null) return null;
+    final start = math.min(anchor, cursor);
+    return (start, math.max(start + 15, math.max(anchor, cursor)));
+  }
+
+  void _clear() => setState(() => _anchor = _cursor = null);
+
+  void _commit() {
+    final range = _range;
+    _clear();
+    if (range != null) widget.onSelected?.call(range.$1, range.$2);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final range = _range;
+    final scheme = Theme.of(context).colorScheme;
+    String clock(int minute) => persianDigits(
+      '${(minute ~/ 60).toString().padLeft(2, '0')}:${(minute % 60).toString().padLeft(2, '0')}',
+    );
+    final lane = Stack(
+      fit: StackFit.expand,
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            border: BorderDirectional(end: Soft.hairline(context)),
+          ),
+        ),
+        if (range != null)
+          Positioned(
+            top: range.$1 / 60 * widget.hourHeight,
+            height: (range.$2 - range.$1) / 60 * widget.hourHeight,
+            left: 0,
+            right: 0,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: scheme.primaryContainer,
+                border: Border.all(color: scheme.primary),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  '${clock(range.$1)}–${clock(range.$2)}',
+                  textDirection: TextDirection.ltr,
+                  style: TextStyle(color: scheme.onPrimaryContainer),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+    if (widget.onSelected == null) return lane;
+    return MouseRegion(
+      cursor: SystemMouseCursors.precise,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        supportedDevices: const {PointerDeviceKind.mouse},
+        dragStartBehavior: DragStartBehavior.down,
+        onVerticalDragStart: (details) => _begin(details.localPosition),
+        onVerticalDragUpdate: (details) => _update(details.localPosition),
+        onVerticalDragEnd: (_) => _commit(),
+        onVerticalDragCancel: _clear,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          supportedDevices: const {
+            PointerDeviceKind.touch,
+            PointerDeviceKind.stylus,
+          },
+          onLongPressStart: (details) => _begin(details.localPosition),
+          onLongPressMoveUpdate: (details) => _update(details.localPosition),
+          onLongPressEnd: (_) => _commit(),
+          onLongPressCancel: _clear,
+          child: lane,
         ),
       ),
     );

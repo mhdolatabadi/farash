@@ -18,10 +18,12 @@ class CalendarEventComposer extends StatefulWidget {
     required this.onCancel,
     required this.onDeleted,
     this.existing,
+    this.initialRange,
   });
   final CalendarEventsController controller;
   final DateTime day, weekStart;
   final CalendarEvent? existing;
+  final (int, int)? initialRange;
   final VoidCallback onSaved, onCancel;
   final ValueChanged<CalendarEvent> onDeleted;
   @override
@@ -31,10 +33,10 @@ class CalendarEventComposer extends StatefulWidget {
 class _CalendarEventComposerState extends State<CalendarEventComposer> {
   late final _title = TextEditingController(text: widget.existing?.title ?? '');
   late final _start = TextEditingController(
-    text: _clock(widget.existing?.localStart, '09:00'),
+    text: _clock(widget.existing?.localStart, widget.initialRange?.$1 ?? 540),
   );
   late final _end = TextEditingController(
-    text: _clock(widget.existing?.localEnd, '10:00'),
+    text: _clock(widget.existing?.localEnd, widget.initialRange?.$2 ?? 600),
   );
   late DateTime _day = dayOf(widget.existing?.localStart ?? widget.day);
   late final int _endDayOffset = widget.existing == null
@@ -43,9 +45,10 @@ class _CalendarEventComposerState extends State<CalendarEventComposer> {
   final _attempt = CalendarEventCreateAttempt();
   final _titleFocus = FocusNode();
   String? _validation;
-  static String _clock(DateTime? t, String fallback) => t == null
-      ? fallback
-      : '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+  static String _clock(DateTime? t, int fallback) {
+    final minutes = t == null ? fallback : t.hour * 60 + t.minute;
+    return '${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}';
+  }
 
   @override
   void initState() {
@@ -64,7 +67,7 @@ class _CalendarEventComposerState extends State<CalendarEventComposer> {
     super.dispose();
   }
 
-  int? _minute(String value) {
+  int? _minute(String value, {bool allowMidnight = false}) {
     final normalized = value.trim().replaceAllMapped(RegExp('[۰-۹٠-٩]'), (m) {
       final c = m[0]!.codeUnitAt(0);
       return '${c >= 0x6f0 ? c - 0x6f0 : c - 0x660}';
@@ -72,12 +75,14 @@ class _CalendarEventComposerState extends State<CalendarEventComposer> {
     final match = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(normalized);
     if (match == null) return null;
     final h = int.parse(match[1]!), m = int.parse(match[2]!);
+    if (allowMidnight && h == 24 && m == 0) return 1440;
     return h < 24 && m < 60 ? h * 60 + m : null;
   }
 
   Future<void> _save() async {
     if (widget.controller.saving) return;
-    final start = _minute(_start.text), end = _minute(_end.text);
+    final start = _minute(_start.text);
+    final end = _minute(_end.text, allowMidnight: widget.existing == null);
     if (_title.text.trim().isEmpty ||
         start == null ||
         end == null ||
@@ -99,14 +104,14 @@ class _CalendarEventComposerState extends State<CalendarEventComposer> {
     final finish = DateTime(
       _day.year,
       _day.month,
-      _day.day + _endDayOffset,
-      end ~/ 60,
+      _day.day + _endDayOffset + end ~/ 1440,
+      end % 1440 ~/ 60,
       end % 60,
     );
     // Reject a normalized DST gap rather than silently moving the appointment.
     if (begin.hour != start ~/ 60 ||
         begin.minute != start % 60 ||
-        finish.hour != end ~/ 60 ||
+        finish.hour != end % 1440 ~/ 60 ||
         finish.minute != end % 60) {
       setState(
         () => _validation =
