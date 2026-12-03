@@ -149,6 +149,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final _eventCapture = ValueNotifier<int>(0);
   final _habitTitle = TextEditingController();
   bool _habitCaptureVisible = false;
+  bool _eventComposerVisible = false;
   bool _habitSaving = false;
   String? _habitCaptureError;
   HabitCreateAttempt _habitAttempt = HabitCreateAttempt();
@@ -1451,7 +1452,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (!await _workspaceEdits.canLeave() || !mounted) return;
     _captureDestinationChanged();
     _navigated = true;
-    setState(() => _section = section);
+    setState(() {
+      if (section != _section) _eventComposerVisible = false;
+      _section = section;
+    });
     if (_scaffoldKey.currentState?.isDrawerOpen ?? false) {
       Navigator.pop(context);
     }
@@ -1716,6 +1720,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     embedded: true,
                     events: _events,
                     createRequest: _eventCapture,
+                    onComposerChanged: (visible) =>
+                        setState(() => _eventComposerVisible = visible),
                     loadTasks: _loadCalendarTasks,
                   )
                 : _section == 2
@@ -1901,24 +1907,31 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 bottomNavigationBar: _approvedNav(),
                 floatingActionButtonLocation:
                     FloatingActionButtonLocation.startFloat,
-                floatingActionButton: PressDepth(
-                  borderRadius: BorderRadius.circular(18),
-                  child: FloatingActionButton(
-                    key: const ValueKey('menval-create-fab'),
-                    shape: const CircleBorder(),
-                    tooltip: _section == 4
-                        ? 'عادت جدید'
-                        : _section == 5
-                        ? 'رویداد جدید'
-                        : 'کار جدید',
-                    onPressed: _section == 4
-                        ? _createHabitFromFab
-                        : _section == 5
-                        ? (_events == null ? null : () => _eventCapture.value++)
-                        : _quickAdd,
-                    child: const Icon(Icons.add_rounded),
-                  ),
-                ),
+                floatingActionButton:
+                    (_section == 4 && _habitCaptureVisible) ||
+                        (_section == 5 && _eventComposerVisible) ||
+                        ((_section == 0 || _section == 1) && _captureVisible)
+                    ? null
+                    : PressDepth(
+                        borderRadius: BorderRadius.circular(18),
+                        child: FloatingActionButton(
+                          key: const ValueKey('menval-create-fab'),
+                          shape: const CircleBorder(),
+                          tooltip: _section == 4
+                              ? 'عادت جدید'
+                              : _section == 5
+                              ? 'رویداد جدید'
+                              : 'کار جدید',
+                          onPressed: _section == 4
+                              ? _createHabitFromFab
+                              : _section == 5
+                              ? (_events == null
+                                    ? null
+                                    : () => _eventCapture.value++)
+                              : _quickAdd,
+                          child: const Icon(Icons.add_rounded),
+                        ),
+                      ),
                 body: Row(
                   children: [
                     Expanded(
@@ -1931,18 +1944,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                             ),
                           if (_tracker != null)
                             TrackerMessage(tracker: _tracker),
-                          if (wide) _desktopToolbar(),
-                          if (_habitCaptureVisible && _section == 4)
-                            _habitCapture(),
-                          if (_captureVisible &&
-                              (_section == 0 || _section == 1))
-                            _captureBar(),
                           Expanded(
                             child: KeyedSubtree(
                               key: const ValueKey('workspace-content'),
                               child: page,
                             ),
                           ),
+                          if (_habitCaptureVisible && _section == 4)
+                            Flexible(
+                              child: SingleChildScrollView(
+                                child: _habitCapture(),
+                              ),
+                            ),
+                          if (_captureVisible &&
+                              (_section == 0 || _section == 1))
+                            Flexible(
+                              child: SingleChildScrollView(
+                                child: _captureBar(),
+                              ),
+                            ),
                         ],
                       ),
                     ),

@@ -26,11 +26,13 @@ class TaskCalendarView extends StatefulWidget {
     this.embedded = false,
     this.events,
     this.createRequest,
+    this.onComposerChanged,
   });
 
   final CalendarTaskLoader loadTasks;
   final CalendarEventsController? events;
   final ValueListenable<int>? createRequest;
+  final ValueChanged<bool>? onComposerChanged;
   final DateTime Function()? now;
 
   /// Hide the page title when hosted inside Menval's shared shell.
@@ -62,6 +64,7 @@ class _TaskCalendarViewState extends State<TaskCalendarView> {
       _initialRange = null;
       _composing = true;
     });
+    widget.onComposerChanged?.call(true);
   }
 
   void _createEventFromRange(DateTime day, int start, int end) {
@@ -72,19 +75,29 @@ class _TaskCalendarViewState extends State<TaskCalendarView> {
       _initialRange = (start, end);
       _composing = true;
     });
+    widget.onComposerChanged?.call(true);
   }
 
-  void _openEvent(CalendarEvent event) => setState(() {
-    _initialRange = null;
-    _editing = event;
-    _composing = true;
-  });
+  void _openEvent(CalendarEvent event) {
+    setState(() {
+      _initialRange = null;
+      _editing = event;
+      _composing = true;
+    });
+    widget.onComposerChanged?.call(true);
+  }
+
+  void _closeComposer() {
+    setState(() => _composing = false);
+    widget.onComposerChanged?.call(false);
+  }
 
   void _savedEvent() {
     setState(() {
       _composing = false;
       _editing = null;
     });
+    widget.onComposerChanged?.call(false);
     _load();
   }
 
@@ -272,6 +285,23 @@ class _TaskCalendarViewState extends State<TaskCalendarView> {
             )
           : '${formatDate(days.first, settings)} تا ${formatDate(days.last, settings)}';
     }
+    final mobile = MediaQuery.sizeOf(context).width < 840;
+    final composer = _composing && widget.events != null
+        ? Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: CalendarEventComposer(
+              key: ValueKey('event-compose-${_editing?.id ?? 'new'}'),
+              controller: widget.events!,
+              day: _selected,
+              weekStart: _start,
+              existing: _editing,
+              initialRange: _initialRange,
+              onSaved: _savedEvent,
+              onDeleted: _deletedEvent,
+              onCancel: _closeComposer,
+            ),
+          )
+        : null;
     return Scaffold(
       appBar: widget.embedded
           ? null
@@ -328,23 +358,7 @@ class _TaskCalendarViewState extends State<TaskCalendarView> {
                           ),
                       ],
                     ),
-                    if (_composing && widget.events != null)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: CalendarEventComposer(
-                          key: ValueKey(
-                            'event-compose-${_editing?.id ?? 'new'}',
-                          ),
-                          controller: widget.events!,
-                          day: _selected,
-                          weekStart: _start,
-                          existing: _editing,
-                          initialRange: _initialRange,
-                          onSaved: _savedEvent,
-                          onDeleted: _deletedEvent,
-                          onCancel: () => setState(() => _composing = false),
-                        ),
-                      ),
+                    if (!mobile && composer != null) composer,
                     const SizedBox(height: 6),
                     Expanded(
                       child: LayoutBuilder(
@@ -427,6 +441,11 @@ class _TaskCalendarViewState extends State<TaskCalendarView> {
                         ),
                       ),
                     ),
+                    if (mobile && composer != null)
+                      Flexible(
+                        flex: 2,
+                        child: SingleChildScrollView(child: composer),
+                      ),
                   ],
                 ),
               ),
