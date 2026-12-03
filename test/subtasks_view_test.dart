@@ -125,8 +125,8 @@ void main() {
     expect(tasksApi.byTitle('B1').parentId, b.id);
     expect(find.text('زیرکارها ۰/۱'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('زیرکارِ کار بالایی'));
-    await tester.tap(find.text('زیرکارِ کار بالایی'));
+    await tester.ensureVisible(find.text('تبدیل به زیرکارِ ردیف قبل'));
+    await tester.tap(find.text('تبدیل به زیرکارِ ردیف قبل'));
     await tester.pumpAndSettle();
     expect(tasksApi.byTitle('B').parentId, tasksApi.byTitle('A').id);
     expect(find.text('زیرکارِ «A»'), findsOneWidget);

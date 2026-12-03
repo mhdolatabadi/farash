@@ -11,8 +11,14 @@ import 'package:menval/features/progress/weekly_challenge.dart';
 /// A quiet summary pinned under the navigation: the level, and this
 /// week's days against the goal as a thin bar. Details open on request.
 class ProgressCard extends StatefulWidget {
-  const ProgressCard({super.key, required this.api, required this.token});
+  const ProgressCard({
+    super.key,
+    required this.api,
+    required this.token,
+    this.compact = false,
+  });
 
+  final bool compact;
   final ApiClient api;
   final String? Function() token;
 
@@ -107,7 +113,10 @@ class _ProgressCardState extends State<ProgressCard>
         borderRadius: BorderRadius.circular(10),
         onTap: error != null ? _load : (progress == null ? null : _open),
         child: Padding(
-          padding: const EdgeInsets.all(Space.sm),
+          padding: EdgeInsets.symmetric(
+            horizontal: Space.sm,
+            vertical: widget.compact ? 16 : Space.sm,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -138,13 +147,14 @@ class _ProgressCardState extends State<ProgressCard>
                     ),
                 ],
               ),
-              const SizedBox(height: Space.sm),
+              if (error != null || !widget.compact)
+                const SizedBox(height: Space.sm),
               if (error != null)
                 Text(
                   error,
                   style: theme.textTheme.bodySmall?.copyWith(color: muted),
                 )
-              else ...[
+              else if (!widget.compact) ...[
                 ClipRRect(
                   borderRadius: BorderRadius.circular(2),
                   child: LinearProgressIndicator(

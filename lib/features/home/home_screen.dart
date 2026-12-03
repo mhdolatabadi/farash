@@ -711,11 +711,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _ => null,
     };
     return Padding(
-      padding: const EdgeInsets.only(bottom: 26),
+      padding: EdgeInsetsDirectional.fromSTEB(
+        _section == 0 ? Space.gutter : 0,
+        0,
+        0,
+        Space.md,
+      ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 65),
         child: Row(
           children: [
+            if (_section == 0) ...[
+              _desktopRoundButton(
+                tooltip: 'کار جدید',
+                icon: Icons.add_rounded,
+                onPressed: _quickAdd,
+              ),
+              const SizedBox(width: Space.md),
+            ],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -742,7 +755,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ),
             ),
             const SizedBox(width: 16),
-            if (_section == 0 || _section == 1)
+            if (_section == 1)
               _desktopRoundButton(
                 tooltip: 'کار جدید',
                 icon: Icons.add_rounded,
@@ -880,13 +893,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final tasks = await widget.tasksApi.listDueTasks(token, from: from, to: to);
     if (widget.token() != token) throw StateError('Session changed');
     return tasks;
-  }
-
-  void _openNativeCalendar() {
-    if (_scaffoldKey.currentState?.isDrawerOpen ?? false) {
-      Navigator.pop(context);
-    }
-    _switchSection(5);
   }
 
   Future<void> _createHabitFromFab() async {
@@ -1601,20 +1607,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     ),
     // On a phone these are already in the bottom bar.
     tools: [
-      SidebarRow(
-        key: const ValueKey('tool-native-calendar'),
-        selected: false,
-        child: ListTile(
-          leading: const Icon(Icons.calendar_month_outlined),
-          title: const Text('تقویم'),
-          onTap: _openNativeCalendar,
-        ),
-      ),
-      // Secondary tools remain reachable from the compact mobile drawer.
       for (final (index, icon, title) in [
         (2, Icons.timelapse_outlined, 'تمرکز'),
         if (_tracker != null) (3, Icons.timer_outlined, 'زمان‌ها'),
-        if (_habits != null) (4, Icons.task_alt_rounded, 'عادت‌ها'),
       ])
         SidebarRow(
           selected: _section == index,
@@ -1660,7 +1655,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ),
     ],
     footer: switch (widget.tasksApi) {
-      final ApiClient api => ProgressCard(api: api, token: widget.token),
+      final ApiClient api => ProgressCard(
+        api: api,
+        token: widget.token,
+        compact: true,
+      ),
       _ => null,
     },
   );
@@ -1976,8 +1975,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            _desktopTopbar(),
-                            const SizedBox(height: 28),
                             Expanded(
                               child: Center(
                                 child: ConstrainedBox(
@@ -1988,6 +1985,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.stretch,
                                     children: [
+                                      _desktopTopbar(),
+                                      const SizedBox(height: Space.lg),
                                       _desktopToolbar(),
                                       if (_tracker != null)
                                         ActiveTimeBar(
