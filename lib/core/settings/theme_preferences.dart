@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:menval/core/calendar/calendar_settings.dart';
+import 'startup_theme_stub.dart'
+    if (dart.library.js_interop) 'startup_theme_web.dart';
 
 /// Device appearance; unrelated to account data and safe to retain on logout.
 class ThemePreferences extends ChangeNotifier {
@@ -26,6 +28,7 @@ class ThemePreferences extends ChangeNotifier {
       _mode =
           ThemeMode.values.where((mode) => mode.name == saved).firstOrNull ??
           _mode;
+      rememberStartupTheme(_mode.name);
       notifyListeners();
     } catch (_) {
       // Unreadable storage keeps the default.
@@ -35,6 +38,7 @@ class ThemePreferences extends ChangeNotifier {
   Future<void> setMode(ThemeMode mode) async {
     if (_disposed) return;
     _revision++;
+    rememberStartupTheme(mode.name);
     if (mode != _mode) {
       _mode = mode;
       notifyListeners();
