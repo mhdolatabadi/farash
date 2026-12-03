@@ -881,6 +881,9 @@ class ApiClient
       return 'رمز عبور باید بین ۸ تا ۷۲ کاراکتر باشد.';
     }
     if (code == 'habit_limit_reached') return 'تعداد عادت‌ها به سقف رسیده است.';
+    if (code == 'invalid_loop_export') {
+      return 'این فایل، خروجی CSV قابل‌ورود Loop نیست یا نام عادت‌ها تکراری است.';
+    }
     if (code == 'invalid_habit') return 'مشخصات عادت درست نیست.';
     if (code == 'invalid_habit_entry') return 'این روز را نمی‌توان ثبت کرد.';
     if (status == 401) return 'نشست شما منقضی شده است. دوباره وارد شوید.';
