@@ -15,6 +15,7 @@ import 'package:menval/core/text/persian_digits.dart';
 import 'package:menval/features/habits/habit.dart';
 import 'package:menval/features/habits/habit_detail.dart';
 import 'package:menval/features/habits/habit_editor.dart';
+import 'package:menval/features/habits/loop_import_dialog.dart';
 import 'package:menval/features/habits/habit_stats.dart';
 import 'package:menval/features/habits/habits_controller.dart';
 
@@ -517,6 +518,10 @@ class _FilterMenu extends StatelessWidget {
       tooltip: 'نمایش و ترتیب',
       icon: const Icon(Icons.filter_list_rounded),
       onSelected: (value) {
+        if (value == 'loop-import') {
+          showLoopImport(context, c);
+          return;
+        }
         if (value == 'archived') {
           c.showArchived = !c.showArchived;
         } else if (value is HabitSort) {
@@ -526,6 +531,11 @@ class _FilterMenu extends StatelessWidget {
         c.notifyListeners();
       },
       itemBuilder: (context) => [
+        const PopupMenuItem(
+          value: 'loop-import',
+          child: Text('ورود تاریخچه از Loop'),
+        ),
+        const PopupMenuDivider(),
         CheckedPopupMenuItem(
           value: 'archived',
           checked: c.showArchived,
