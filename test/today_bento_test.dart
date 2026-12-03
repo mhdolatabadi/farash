@@ -102,12 +102,7 @@ void main() {
       findsNothing,
     );
     expect(
-      find.descendant(
-        of: workspace,
-        matching: find.byWidgetPredicate(
-          (widget) => widget is Material && widget.elevation > 0,
-        ),
-      ),
+      find.descendant(of: workspace, matching: find.byType(SoftTile)),
       findsWidgets,
     );
     expect(tester.takeException(), isNull);

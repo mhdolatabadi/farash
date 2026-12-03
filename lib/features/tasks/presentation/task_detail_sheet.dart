@@ -650,8 +650,9 @@ class PriorityPicker extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final vertical =
-            constraints.maxWidth < 320 &&
-            MediaQuery.textScalerOf(context).scale(14) > 18;
+            constraints.maxWidth < 272 ||
+            (constraints.maxWidth < 320 &&
+                MediaQuery.textScalerOf(context).scale(14) > 18);
         return SegmentedButton<TaskPriority>(
           direction: vertical ? Axis.vertical : Axis.horizontal,
           showSelectedIcon: false,

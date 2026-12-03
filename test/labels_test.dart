@@ -49,8 +49,6 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('ابزارها و پروژه‌ها'));
-    await tester.pumpAndSettle();
   }
 
   Future<void> openTools(WidgetTester tester) async {
