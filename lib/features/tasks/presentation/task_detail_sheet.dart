@@ -4,8 +4,9 @@ import 'package:menval/features/time_tracking/time_tracking.dart';
 import 'package:menval/features/time_tracking/time_tracking_view.dart';
 import 'package:flutter/material.dart';
 import 'package:menval/app/soft.dart';
+import 'package:menval/app/workspace_edits.dart';
+import 'package:menval/app/controls.dart';
 import 'package:menval/app/spacing.dart';
-import 'package:menval/app/surfaces.dart';
 import 'package:menval/features/labels/application/labels_controller.dart';
 import 'package:menval/features/labels/presentation/label_widgets.dart';
 import 'package:menval/features/projects/data/project.dart';
@@ -70,10 +71,20 @@ class TaskDetailEditor extends StatefulWidget {
   final List<Project> projects;
 
   @override
-  State<TaskDetailEditor> createState() => _TaskDetailSheetState();
+  TaskDetailEditorState createState() => TaskDetailEditorState();
 }
 
-class _TaskDetailSheetState extends State<TaskDetailEditor> {
+class TaskDetailEditorState extends State<TaskDetailEditor> {
+  WorkspaceEdits? _workspace;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final workspace = WorkspaceEditsScope.of(context);
+    if (workspace != _workspace) _workspace?.unregister(this);
+    _workspace = workspace;
+    if (widget.onResult != null) _workspace?.register(this, canLeave);
+  }
+
   final _formKey = GlobalKey<FormState>();
   late final _title = TextEditingController(text: widget.task.title);
   late final _description = TextEditingController(
@@ -107,8 +118,8 @@ class _TaskDetailSheetState extends State<TaskDetailEditor> {
       a.length == b.length && a.toSet().containsAll(b);
 
   /// Closes without saving, asking first when something would be lost.
-  Future<void> _dismiss() async {
-    if (_saving) return;
+  Future<bool> canLeave() async {
+    if (_saving) return false;
     if (_dirty) {
       final discard = await showDialog<bool>(
         context: context,
@@ -127,9 +138,13 @@ class _TaskDetailSheetState extends State<TaskDetailEditor> {
           ],
         ),
       );
-      if (discard != true || !mounted) return;
+      if (discard != true || !mounted) return false;
     }
-    _close(null);
+    return true;
+  }
+
+  Future<void> _dismiss() async {
+    if (await canLeave() && mounted) _close(null);
   }
 
   Future<void> _pickDates() async {
@@ -147,6 +162,7 @@ class _TaskDetailSheetState extends State<TaskDetailEditor> {
 
   @override
   void dispose() {
+    _workspace?.unregister(this);
     _title.dispose();
     _description.dispose();
     _newSubtask.dispose();
@@ -297,11 +313,23 @@ class _TaskDetailSheetState extends State<TaskDetailEditor> {
           Flexible(
             fit: side ? FlexFit.tight : FlexFit.loose,
             child: SingleChildScrollView(
-              padding: const EdgeInsetsDirectional.fromSTEB(24, 8, 12, 16),
+              padding: EdgeInsetsDirectional.fromSTEB(
+                side ? 0 : 24,
+                8,
+                side ? 0 : 12,
+                16,
+              ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (side)
+                    Text(
+                      'جزئیات کار',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -314,10 +342,14 @@ class _TaskDetailSheetState extends State<TaskDetailEditor> {
                           buildCounter: _counterNearLimit,
                           minLines: 1,
                           maxLines: 4,
-                          style: theme.textTheme.headlineSmall?.copyWith(
-                            fontFamily: 'Vazirmatn',
-                            fontWeight: FontWeight.w700,
-                          ),
+                          style:
+                              (side
+                                      ? theme.textTheme.titleMedium
+                                      : theme.textTheme.headlineSmall)
+                                  ?.copyWith(
+                                    fontFamily: 'Vazirmatn',
+                                    fontWeight: FontWeight.w700,
+                                  ),
                           decoration: _bare(theme, 'عنوان کار'),
                           validator: (value) => (value ?? '').trim().isEmpty
                               ? 'عنوان کار را بنویسید.'
@@ -330,19 +362,6 @@ class _TaskDetailSheetState extends State<TaskDetailEditor> {
                         icon: const Icon(Icons.close),
                       ),
                     ],
-                  ),
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(end: 12),
-                    child: TextFormField(
-                      controller: _description,
-                      maxLength: 20000,
-                      buildCounter: _counterNearLimit,
-                      minLines: 2,
-                      maxLines: 10,
-                      keyboardType: TextInputType.multiline,
-                      style: theme.textTheme.bodyLarge,
-                      decoration: _bare(theme, 'توضیحات'),
-                    ),
                   ),
                   const SizedBox(height: 12),
                   // The properties sit in one well, the checklist and
@@ -553,7 +572,7 @@ class _TaskDetailSheetState extends State<TaskDetailEditor> {
       },
       child: body,
     );
-    if (side) return Panel(child: guarded);
+    if (side) return Material(type: MaterialType.transparency, child: guarded);
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: guarded,
@@ -631,8 +650,9 @@ class PriorityPicker extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final vertical =
-            constraints.maxWidth < 320 &&
-            MediaQuery.textScalerOf(context).scale(14) > 18;
+            constraints.maxWidth < 272 ||
+            (constraints.maxWidth < 320 &&
+                MediaQuery.textScalerOf(context).scale(14) > 18);
         return SegmentedButton<TaskPriority>(
           direction: vertical ? Axis.vertical : Axis.horizontal,
           showSelectedIcon: false,
@@ -778,24 +798,28 @@ class _ChecklistState extends State<_Checklist> {
                   : 'چک‌لیست ${persianDigits(done)}/${persianDigits(items.length)}',
             ),
             for (final item in items)
-              CheckboxListTile(
+              Row(
                 key: ValueKey('checklist-${item.line}'),
-                value: item.done,
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
-                title: Text(
-                  item.text,
-                  style: item.done
-                      ? TextStyle(
-                          decoration: TextDecoration.lineThrough,
-                          color: theme.colorScheme.onSurfaceVariant,
-                        )
-                      : null,
-                ),
-                onChanged: (checked) => widget.onChanged(
-                  setChecklistItem(value.text, item.line, checked ?? false),
-                ),
+                children: [
+                  MenvalCheckbox(
+                    value: item.done,
+                    label: item.text,
+                    onChanged: (checked) => widget.onChanged(
+                      setChecklistItem(value.text, item.line, checked),
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      item.text,
+                      style: item.done
+                          ? TextStyle(
+                              decoration: TextDecoration.lineThrough,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            )
+                          : null,
+                    ),
+                  ),
+                ],
               ),
             _InlineAdd(
               controller: widget.newItem,

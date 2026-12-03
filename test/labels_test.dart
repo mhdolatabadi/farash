@@ -49,6 +49,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+  }
+
+  Future<void> openTools(WidgetTester tester) async {
     await tester.tap(find.byTooltip('ابزارها و پروژه‌ها'));
     await tester.pumpAndSettle();
   }
@@ -63,7 +66,7 @@ void main() {
   ) async {
     tasks.seed('inbox', 'Call mom');
     await pumpHome(tester);
-
+    await openTools(tester);
     await tester.tap(find.byTooltip('برچسب تازه').first);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).last, '@تلفن');
@@ -72,8 +75,7 @@ void main() {
     expect(find.text('@تلفن'), findsWidgets);
     // Creating opens the label's page; go back to the Inbox.
     expect(find.byType(DueTasksView), findsOneWidget);
-    await tester.tap(find.byTooltip('ابزارها و پروژه‌ها'));
-    await tester.pumpAndSettle();
+    await openTools(tester);
     await tester.tap(find.widgetWithText(ListTile, 'صندوق ورودی'));
     await tester.pumpAndSettle();
 
@@ -99,7 +101,7 @@ void main() {
     tasks.seed('work', 'Paper', labelIds: [shop.id]);
     tasks.seed('work', 'Report');
     await pumpHome(tester);
-
+    await openTools(tester);
     await tester.tap(find.byKey(ValueKey('label-${shop.id}')));
     await tester.pumpAndSettle();
     expect(find.byType(DueTasksView), findsOneWidget);
@@ -114,7 +116,7 @@ void main() {
     final shop = labels.seed('خرید');
     tasks.seed('inbox', 'Bread', labelIds: [shop.id]);
     await pumpHome(tester);
-
+    await openTools(tester);
     await tester.tap(
       find.descendant(
         of: find.byKey(ValueKey('label-${shop.id}')),

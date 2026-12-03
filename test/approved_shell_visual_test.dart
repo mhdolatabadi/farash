@@ -11,6 +11,7 @@ import 'package:menval/core/calendar/calendar_scope.dart';
 import 'package:menval/core/calendar/calendar_settings.dart';
 import 'package:menval/core/settings/start_view.dart';
 import 'package:menval/core/settings/theme_preferences.dart';
+import 'package:menval/features/calendar/calendar_events_controller.dart';
 import 'package:menval/features/search/search.dart';
 import 'package:menval/features/habits/habit.dart';
 import 'package:menval/features/habits/habits_controller.dart';
@@ -18,11 +19,22 @@ import 'package:menval/features/home/home_screen.dart';
 import 'package:menval/features/projects/application/projects_controller.dart';
 import 'package:menval/features/tasks/data/task.dart';
 
+import 'support/fake_calendar_events_api.dart';
 import 'support/fake_habits_api.dart';
 import 'support/fake_projects_api.dart';
 import 'support/fake_tasks_api.dart';
 
-class _ApprovedPreviewApi extends FakeTasksApi implements HabitsApi, SearchApi {
+class _ApprovedPreviewApi extends FakeTasksApi
+    implements CalendarEventsApi, HabitsApi, SearchApi {
+  final _events = FakeCalendarEventsApi();
+
+  @override
+  Future<Map<String, dynamic>> eventRequest(
+    String token,
+    String method,
+    String path, {
+    Map<String, Object?>? body,
+  }) => _events.eventRequest(token, method, path, body: body);
   @override
   Future<Map<String, dynamic>> searchRequest(
     String token,
@@ -188,6 +200,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('menval-create-fab')), findsOneWidget);
       expect(find.byKey(const ValueKey('inline-task-title')), findsNothing);
+      expect(
+        tester
+            .widget<FloatingActionButton>(
+              find.byKey(const ValueKey('menval-create-fab')),
+            )
+            .onPressed,
+        isNotNull,
+      );
       await _capture(tester, key, 'approved-reference-week');
       expect(tester.takeException(), isNull);
     },
@@ -239,14 +259,14 @@ void main() {
         );
         await tester.pumpAndSettle();
         final navigation = find.byKey(const ValueKey('desktop-nav-0'));
-        final search = find.text('جست‌وجو');
+        final search = find.byKey(const ValueKey('menval-header-search'));
         expect(navigation, findsOneWidget);
         expect(search, findsOneWidget);
         expect(
           tester.getRect(search).right,
           lessThan(tester.getRect(navigation).left),
         );
-        expect(find.byKey(const ValueKey('inline-task-title')), findsOneWidget);
+        expect(find.byKey(const ValueKey('inline-task-title')), findsNothing);
         await _capture(tester, key, 'approved-desktop-tasks-$variant');
         for (final (section, name) in [(4, 'habits'), (5, 'week')]) {
           await tester.tap(find.byKey(ValueKey('desktop-nav-$section')));
