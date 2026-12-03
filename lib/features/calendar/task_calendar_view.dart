@@ -326,127 +326,134 @@ class _TaskCalendarViewState extends State<TaskCalendarView> {
           : SafeArea(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 10),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        IconButton(
-                          tooltip: 'هفتهٔ قبل',
-                          onPressed: () => _shiftWeek(-1),
-                          icon: const Icon(Icons.chevron_right),
-                        ),
-                        Expanded(
-                          child: Text(
-                            weekLabel,
-                            textAlign: TextAlign.center,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleMedium,
+                child: LayoutBuilder(
+                  builder: (context, constraints) => Column(
+                    children: [
+                      Row(
+                        children: [
+                          IconButton(
+                            tooltip: 'هفتهٔ قبل',
+                            onPressed: () => _shiftWeek(-1),
+                            icon: const Icon(Icons.chevron_right),
                           ),
-                        ),
-                        IconButton(
-                          tooltip: 'هفتهٔ بعد',
-                          onPressed: () => _shiftWeek(1),
-                          icon: const Icon(Icons.chevron_left),
-                        ),
-                        if (!widget.embedded)
-                          TextButton(
-                            onPressed: () => _selectDay(
-                              dayOf((widget.now ?? DateTime.now)()),
+                          Expanded(
+                            child: Text(
+                              weekLabel,
+                              textAlign: TextAlign.center,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleMedium,
                             ),
-                            child: const Text('امروز'),
                           ),
-                      ],
-                    ),
-                    if (!mobile && composer != null) composer,
-                    const SizedBox(height: 6),
-                    Expanded(
-                      child: LayoutBuilder(
-                        builder: (context, constraints) => Row(
-                          children: [
-                            Expanded(
-                              child: _loading
-                                  ? const Center(
-                                      child: CircularProgressIndicator(),
-                                    )
-                                  : _error != null
-                                  ? Center(
-                                      child: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          const Text(
-                                            'دریافت کارهای تقویم ممکن نشد.',
-                                          ),
-                                          TextButton(
-                                            onPressed: _load,
-                                            child: const Text('تلاش دوباره'),
-                                          ),
-                                        ],
-                                      ),
-                                    )
-                                  : widget.embedded
-                                  ? Padding(
-                                      padding: const EdgeInsetsDirectional.only(
-                                        top: 4,
-                                        bottom: 8,
-                                      ),
-                                      child: Material(
-                                        color: Soft.surface(context),
-                                        borderRadius: BorderRadius.circular(34),
-                                        clipBehavior: Clip.antiAlias,
-                                        child: WeekTimeGrid(
-                                          start: _start,
-                                          tasks: _tasks,
-                                          events: _events,
-                                          onOpenEvent: _openEvent,
-                                          onSelectTimeRange:
-                                              widget.events == null ||
-                                                  _composing
-                                              ? null
-                                              : _createEventFromRange,
-                                          selected: _selected,
-                                          now: (widget.now ?? DateTime.now)(),
-                                          onSelectDay: _selectDay,
-                                          onOpenTask: _openTask,
-                                        ),
-                                      ),
-                                    )
-                                  : WeekTimeGrid(
-                                      start: _start,
-                                      tasks: _tasks,
-                                      events: _events,
-                                      onOpenEvent: _openEvent,
-                                      onSelectTimeRange:
-                                          widget.events == null || _composing
-                                          ? null
-                                          : _createEventFromRange,
-                                      selected: _selected,
-                                      now: (widget.now ?? DateTime.now)(),
-                                      onSelectDay: _selectDay,
-                                      onOpenTask: _openTask,
-                                    ),
-                            ),
-                            if (constraints.maxWidth >= 1320) ...[
-                              const SizedBox(width: 14),
-                              SizedBox(
-                                width: 230,
-                                child: _MiniMonth(
-                                  selected: _selected,
-                                  onSelectDay: _selectDay,
-                                  tasks: _tasks,
-                                ),
+                          IconButton(
+                            tooltip: 'هفتهٔ بعد',
+                            onPressed: () => _shiftWeek(1),
+                            icon: const Icon(Icons.chevron_left),
+                          ),
+                          if (!widget.embedded)
+                            TextButton(
+                              onPressed: () => _selectDay(
+                                dayOf((widget.now ?? DateTime.now)()),
                               ),
+                              child: const Text('امروز'),
+                            ),
+                        ],
+                      ),
+                      if (!mobile && composer != null) composer,
+                      const SizedBox(height: 6),
+                      Expanded(
+                        child: LayoutBuilder(
+                          builder: (context, constraints) => Row(
+                            children: [
+                              Expanded(
+                                child: _loading
+                                    ? const Center(
+                                        child: CircularProgressIndicator(),
+                                      )
+                                    : _error != null
+                                    ? Center(
+                                        child: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            const Text(
+                                              'دریافت کارهای تقویم ممکن نشد.',
+                                            ),
+                                            TextButton(
+                                              onPressed: _load,
+                                              child: const Text('تلاش دوباره'),
+                                            ),
+                                          ],
+                                        ),
+                                      )
+                                    : widget.embedded
+                                    ? Padding(
+                                        padding:
+                                            const EdgeInsetsDirectional.only(
+                                              top: 4,
+                                              bottom: 8,
+                                            ),
+                                        child: Material(
+                                          color: Soft.surface(context),
+                                          borderRadius: BorderRadius.circular(
+                                            34,
+                                          ),
+                                          clipBehavior: Clip.antiAlias,
+                                          child: WeekTimeGrid(
+                                            start: _start,
+                                            tasks: _tasks,
+                                            events: _events,
+                                            onOpenEvent: _openEvent,
+                                            onSelectTimeRange:
+                                                widget.events == null ||
+                                                    _composing
+                                                ? null
+                                                : _createEventFromRange,
+                                            selected: _selected,
+                                            now: (widget.now ?? DateTime.now)(),
+                                            onSelectDay: _selectDay,
+                                            onOpenTask: _openTask,
+                                          ),
+                                        ),
+                                      )
+                                    : WeekTimeGrid(
+                                        start: _start,
+                                        tasks: _tasks,
+                                        events: _events,
+                                        onOpenEvent: _openEvent,
+                                        onSelectTimeRange:
+                                            widget.events == null || _composing
+                                            ? null
+                                            : _createEventFromRange,
+                                        selected: _selected,
+                                        now: (widget.now ?? DateTime.now)(),
+                                        onSelectDay: _selectDay,
+                                        onOpenTask: _openTask,
+                                      ),
+                              ),
+                              if (constraints.maxWidth >= 1320) ...[
+                                const SizedBox(width: 14),
+                                SizedBox(
+                                  width: 230,
+                                  child: _MiniMonth(
+                                    selected: _selected,
+                                    onSelectDay: _selectDay,
+                                    tasks: _tasks,
+                                  ),
+                                ),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
                       ),
-                    ),
-                    if (mobile && composer != null)
-                      Flexible(
-                        flex: 2,
-                        child: SingleChildScrollView(child: composer),
-                      ),
-                  ],
+                      if (mobile && composer != null)
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxHeight: constraints.maxHeight * .65,
+                          ),
+                          child: SingleChildScrollView(child: composer),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),

@@ -1809,24 +1809,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     showQuickCapture: false,
                     labels: _labels,
                   );
-            // Changing project fades through instead of cutting.
+            // Keep the project transition. Primary tabs replace the old
+            // page immediately so two scrolling views don't paint together.
             final page = TrackerScope(
               tracker: _tracker,
-              child: AnimatedSwitcher(
-                duration: Motion.of(context, Motion.standard),
-                switchInCurve: Motion.enter,
-                switchOutCurve: Motion.exit,
-                transitionBuilder: (child, animation) => FadeTransition(
-                  opacity: animation,
-                  child: ScaleTransition(
-                    scale: Tween(begin: 0.98, end: 1.0).animate(animation),
-                    child: child,
-                  ),
-                ),
-                child: content,
-              ),
+              child: _section == 1
+                  ? AnimatedSwitcher(
+                      duration: Motion.of(context, Motion.standard),
+                      switchInCurve: Motion.enter,
+                      switchOutCurve: Motion.exit,
+                      transitionBuilder: (child, animation) =>
+                          FadeTransition(opacity: animation, child: child),
+                      child: content,
+                    )
+                  : content,
             );
             if (!wide) {
+              final composer = switch (_section) {
+                4 when _habitCaptureVisible => _habitCapture(),
+                0 || 1 when _captureVisible => _captureBar(),
+                _ => null,
+              };
+              final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+              final available = MediaQuery.sizeOf(context).height - keyboard;
               // Full bleed: the list carries its own collapsing app bar,
               // with the drawer button, so nothing frames the list twice.
               return Scaffold(
@@ -1904,7 +1909,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   backgroundColor: Soft.ground(context),
                   child: _sidebar(),
                 ),
-                bottomNavigationBar: _approvedNav(),
+                bottomNavigationBar: composer == null
+                    ? _approvedNav()
+                    : Padding(
+                        padding: EdgeInsets.only(bottom: keyboard),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxHeight: available * .5,
+                              ),
+                              child: SingleChildScrollView(child: composer),
+                            ),
+                            if (keyboard == 0) _approvedNav(),
+                          ],
+                        ),
+                      ),
                 floatingActionButtonLocation:
                     FloatingActionButtonLocation.startFloat,
                 floatingActionButton:
@@ -1932,38 +1953,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           child: const Icon(Icons.add_rounded),
                         ),
                       ),
-                body: Row(
+                body: Column(
                   children: [
+                    if (_tracker != null)
+                      ActiveTimeBar(
+                        tracker: _tracker,
+                        onOpen: () => _switchSection(3),
+                      ),
+                    if (_tracker != null) TrackerMessage(tracker: _tracker),
                     Expanded(
-                      child: Column(
-                        children: [
-                          if (_tracker != null)
-                            ActiveTimeBar(
-                              tracker: _tracker,
-                              onOpen: () => _switchSection(3),
-                            ),
-                          if (_tracker != null)
-                            TrackerMessage(tracker: _tracker),
-                          Expanded(
-                            child: KeyedSubtree(
-                              key: const ValueKey('workspace-content'),
-                              child: page,
-                            ),
-                          ),
-                          if (_habitCaptureVisible && _section == 4)
-                            Flexible(
-                              child: SingleChildScrollView(
-                                child: _habitCapture(),
-                              ),
-                            ),
-                          if (_captureVisible &&
-                              (_section == 0 || _section == 1))
-                            Flexible(
-                              child: SingleChildScrollView(
-                                child: _captureBar(),
-                              ),
-                            ),
-                        ],
+                      child: KeyedSubtree(
+                        key: const ValueKey('workspace-content'),
+                        child: page,
                       ),
                     ),
                   ],
