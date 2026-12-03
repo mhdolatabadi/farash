@@ -2048,8 +2048,9 @@ class _Brand extends StatelessWidget {
           const SizedBox(width: Space.sm),
           Text(
             'منوال',
-            style: Theme.of(context).textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w800),
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
           ),
         ],
       ),
