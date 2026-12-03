@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:menval/app/soft.dart';
 
-/// The compact monochrome mountain mark beside «منوال» in the approved header.
+/// The simple checkmark beside «منوال» in the header.
 class MenvalMark extends StatelessWidget {
   const MenvalMark({super.key, this.size = 28});
 
@@ -12,7 +12,11 @@ class MenvalMark extends StatelessWidget {
     child: SizedBox.square(
       dimension: size,
       child: CustomPaint(
-        painter: _MenvalMarkPainter(Theme.of(context).colorScheme.onSurface),
+        painter: _MenvalMarkPainter(
+          Theme.of(context).brightness == Brightness.dark
+              ? Theme.of(context).colorScheme.onSurface
+              : Colors.black,
+        ),
       ),
     ),
   );
@@ -25,27 +29,17 @@ class _MenvalMarkPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
+    final scale = size.width / 292;
     final paint = Paint()
       ..color = color
-      ..strokeWidth = w * .105
+      ..strokeWidth = 48 * scale
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
-    // Two interlocking peaks, not a filled badge.
     final path = Path()
-      ..moveTo(w * .09, h * .70)
-      ..lineTo(w * .32, h * .24)
-      ..quadraticBezierTo(w * .37, h * .14, w * .46, h * .24)
-      ..lineTo(w * .62, h * .54)
-      ..lineTo(w * .72, h * .36)
-      ..lineTo(w * .92, h * .70)
-      ..quadraticBezierTo(w * .96, h * .78, w * .86, h * .78)
-      ..lineTo(w * .65, h * .78)
-      ..lineTo(w * .51, h * .55)
-      ..lineTo(w * .40, h * .78)
-      ..lineTo(w * .15, h * .78);
+      ..moveTo(42 * scale, 150 * scale)
+      ..lineTo(114 * scale, 222 * scale)
+      ..lineTo(250 * scale, 70 * scale);
     canvas.drawPath(path, paint);
   }
 
