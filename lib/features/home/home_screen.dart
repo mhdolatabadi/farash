@@ -41,9 +41,6 @@ import 'package:menval/app/controls.dart';
 import 'package:menval/app/workspace_edits.dart';
 import 'package:menval/core/settings/theme_preferences.dart';
 import 'package:menval/features/tasks/presentation/due_picker.dart';
-import 'package:menval/features/progress/progress.dart';
-import 'package:menval/features/progress/progress_card.dart';
-import 'package:menval/core/calendar/time_zone.dart';
 import 'package:menval/app/motion.dart';
 import 'package:menval/app/press_depth.dart';
 import 'package:menval/core/calendar/calendar_scope.dart';
@@ -204,8 +201,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     unawaited(_restoreFocus());
     if (widget.tasksApi case final ApiClient api) {
       api.completedTask.addListener(_completedTime);
-      api.progressChanges.addListener(_refreshTracker);
-      api.progressChanges.addListener(_taskDataChanged);
+      api.taskChanges.addListener(_refreshTracker);
+      api.taskChanges.addListener(_taskDataChanged);
     }
     widget.projects.addListener(_openTaskDueReminder);
     widget.projects.load();
@@ -225,8 +222,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     FocusManager.instance.removeEarlyKeyEventHandler(_quickKey);
     if (widget.tasksApi case final ApiClient api) {
       api.completedTask.removeListener(_completedTime);
-      api.progressChanges.removeListener(_refreshTracker);
-      api.progressChanges.removeListener(_taskDataChanged);
+      api.taskChanges.removeListener(_refreshTracker);
+      api.taskChanges.removeListener(_taskDataChanged);
     }
     widget.projects.removeListener(_openTaskDueReminder);
     _tracker?.removeListener(_trackerChanged);
@@ -1487,24 +1484,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  /// Tasks the server counts as completed today, from the progress
-  /// report; null when the report has no such day.
-  Future<int?> _doneToday() async {
-    final api = widget.tasksApi;
-    final token = widget.token();
-    if (api is! ApiClient || token == null) return null;
-    final progress = await api.loadProgress(token, await deviceTimeZone());
-    final now = DateTime.now();
-    for (final day in progress.weekReport?.days ?? const <ProgressDay>[]) {
-      if (day.date.year == now.year &&
-          day.date.month == now.month &&
-          day.date.day == now.day) {
-        return day.completed;
-      }
-    }
-    return null;
-  }
-
   MatrixRules? _matrix;
   MatrixRules get _matrixRules => _matrix ??= MatrixRules(
     store: widget.settingsStore ?? SecureCalendarSettingsStore(),
@@ -1658,14 +1637,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ),
         ),
     ],
-    footer: switch (widget.tasksApi) {
-      final ApiClient api => ProgressCard(
-        api: api,
-        token: widget.token,
-        compact: true,
-      ),
-      _ => null,
-    },
   );
 
   @override
@@ -1706,7 +1677,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     inlineCapture: wide && _captureVisible
                         ? _captureBar(embedded: true)
                         : null,
-                    doneToday: widget.tasksApi is ApiClient ? _doneToday : null,
                     focus: _focus,
                     onOpenFocus: () => _switchSection(2),
                     habits: _habits,
