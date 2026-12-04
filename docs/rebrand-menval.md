@@ -7,9 +7,9 @@ The product formerly known as **Farash (فراش)** is now **menwaal (منوال
 - The approved web hostname is `menwaal.mhdolatabadi.ir`. Provision DNS and TLS, serve the same backend on both hosts during cutover, and verify login, API health and Google Calendar consent callbacks before changing the production environment or publishing the signed Android release.
 - Keep the old host and Google callback registered during cutover. Add the new HTTPS callback and return URLs to Google OAuth configuration before updating deployment settings.
 
-## Stable legacy technical identifiers
+## Repository and deployment
 - Old persistent storage keys (if they include `farash`): do not rename without a data migration.
-- Production domain, OAuth callback URLs, repository `mhdolatabadi/farash`, Go module, GHCR image paths, Docker networks, containers, volume names, DB credentials, deployment paths, and `FARASH_*` environment variable names are deployed identifiers. Keep them until coordinated migration.
+- The GitHub repository and Go module use `mhdolatabadi/menwaal`. Keep legacy runtime image aliases, Docker networks, containers, volume names, database credentials, deployment paths and `FARASH_*` server variables until a coordinated infrastructure migration.
 - Retain the existing release signing key.
 
 ## Validation
