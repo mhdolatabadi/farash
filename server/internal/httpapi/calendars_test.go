@@ -25,6 +25,8 @@ type calendarProvider struct {
 	revokeFail          bool
 	writeRequested      bool
 	grantWrite          bool
+	syncEvent           cal.GoogleSyncEvent
+	syncInserts         int
 }
 
 func (p *calendarProvider) AuthorizeURL(state, challenge string, consent, writeAccess bool) string {
@@ -57,6 +59,27 @@ func (p *calendarProvider) Calendars(context.Context, cal.Token, string) ([]cal.
 func (p *calendarProvider) Events(context.Context, cal.Token, string, time.Time, time.Time, string) ([]cal.Event, string, error) {
 	return []cal.Event{{ID: "google-event", Title: "جلسه", Start: cal.Moment{Date: "2026-10-25"}, End: cal.Moment{Date: "2026-10-27"}}}, "", nil
 }
+func (p *calendarProvider) FetchSyncEvent(context.Context, cal.Token, string, string, string) (cal.GoogleSyncEvent, error) {
+	if p.syncEvent.ETag == "" {
+		return cal.GoogleSyncEvent{}, cal.ErrRemoteGone
+	}
+	return p.syncEvent, nil
+}
+
+func (p *calendarProvider) InsertSyncEvent(_ context.Context, _ cal.Token, _, id string, fields cal.SyncFields) (cal.GoogleSyncEvent, error) {
+	p.syncInserts++
+	p.syncEvent = cal.GoogleSyncEvent{SyncFields: fields, ETag: "first", Marker: id}
+	return p.syncEvent, nil
+}
+
+func (p *calendarProvider) PatchSyncEvent(_ context.Context, _ cal.Token, _, _, etag string, fields cal.SyncFields) (cal.GoogleSyncEvent, error) {
+	if p.syncEvent.ETag != etag {
+		return cal.GoogleSyncEvent{}, cal.ErrSyncConflict
+	}
+	p.syncEvent.ETag, p.syncEvent.SyncFields = "patched", fields
+	return p.syncEvent, nil
+}
+
 func newCalendarAPI(t *testing.T, writeConsentEnabled bool) (*dbAPI, *calendarProvider) {
 	t.Helper()
 	dsn := os.Getenv("TEST_DATABASE_URL")
@@ -285,4 +308,44 @@ func TestCalendarWriteConsentRequiresExplicitProviderGrant(t *testing.T) {
 	if code := runOAuth(true, true); code != 200 {
 		t.Fatal("write authorization", code)
 	}
+	after.Connections = nil
+	if code := api.do("GET", connectionsPath, user, nil, &after); code != 200 || len(after.Connections) != 1 {
+		t.Fatal("write connection", code, after)
+	}
+	path := connectionsPath + "/" + after.Connections[0].ID
+	var choices struct {
+		Calendars []cal.Calendar
+		Version   int64
+	}
+	if code := api.do("GET", path+"/calendars", user, nil, &choices); code != 200 || len(choices.Calendars) != 1 {
+		t.Fatal("calendar choices", code, choices)
+	}
+	calendarID := choices.Calendars[0].ID
+	if code := api.do("PUT", path+"/selection", user, map[string]any{"calendar_ids": []string{calendarID}, "version": choices.Version}, nil); code != 200 {
+		t.Fatal("calendar selection", code)
+	}
+	eventPath := "/api/v1/events"
+	var created struct{ Event store.CalendarEvent }
+	input := map[string]string{
+		"title": "جلسه", "start_at": "2026-12-04T10:00:00Z",
+		"end_at": "2026-12-04T11:00:00Z", "time_zone": "UTC",
+	}
+	if code := api.do("POST", eventPath, user, input, &created); code != 201 {
+		t.Fatal("native event", code)
+	}
+	syncBody := map[string]string{"event_id": created.Event.ID, "calendar_id": calendarID}
+	for i := 0; i < 2; i++ {
+		if code := api.do("POST", path+"/sync-event", user, syncBody, nil); code != 200 || provider.syncInserts != 1 {
+			t.Fatal("idempotent export", code, provider.syncInserts)
+		}
+	}
+	provider.syncEvent.Title, provider.syncEvent.ETag = "ویرایش گوگل", "changed"
+	if code := api.do("POST", path+"/sync-event", user, syncBody, nil); code != 200 {
+		t.Fatal("import Google edit", code)
+	}
+	var listing struct{ Events []store.CalendarEvent }
+	if code := api.do("GET", eventPath+"?from=2026-12-04T00:00:00Z&to=2026-12-05T00:00:00Z", user, nil, &listing); code != 200 || len(listing.Events) != 1 || listing.Events[0].Title != "ویرایش گوگل" {
+		t.Fatal("reconciled event", code, listing)
+	}
+
 }
