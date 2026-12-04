@@ -6,6 +6,7 @@ import 'package:menval/core/api/api_client.dart';
 import 'package:menval/features/projects/data/project.dart';
 import 'package:menval/features/tasks/data/task.dart';
 import 'package:menval/features/tasks/presentation/project_tasks_view.dart';
+import 'package:menval/features/tasks/presentation/task_detail_sheet.dart';
 
 import 'support/fake_tasks_api.dart';
 
@@ -268,7 +269,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('task-title')), 'A2');
     expect(find.widgetWithText(TextFormField, 'توضیحات'), findsNothing);
-    await tester.tap(find.byType(PopupMenuButton<TaskPriority>));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(PriorityPicker),
+        matching: find.byType(PopupMenuButton<TaskPriority>),
+      ),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text(TaskPriority.p2.label));
     await tester.pumpAndSettle();
