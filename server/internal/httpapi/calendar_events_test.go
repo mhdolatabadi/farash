@@ -86,6 +86,38 @@ func TestNativeEventsLifecycle(t *testing.T) {
 	}
 }
 
+func TestNativeWeeklyEvents(t *testing.T) {
+	api := newDBAPI(t)
+	user := api.register("weekly-events@example.com")
+	body := map[string]any{
+		"title": "تمرین", "time_zone": "Asia/Tehran",
+		"start_at": "2026-11-23T09:00:00+03:30", "end_at": "2026-11-23T10:00:00+03:30",
+		"repeat_until": "2026-12-02", "repeat_weekdays": 5,
+	}
+	var created struct{ Event store.CalendarEvent }
+	if c := api.do("POST", "/api/v1/events", user, body, &created); c != 201 {
+		t.Fatal("create", c)
+	}
+	var list struct{ Events []store.CalendarEvent }
+	window := "/api/v1/events?from=2026-11-22T00:00:00Z&to=2026-12-08T00:00:00Z"
+	if c := api.do("GET", window, user, nil, &list); c != 200 || len(list.Events) != 4 {
+		t.Fatal("weekly occurrences", c, list)
+	}
+	for i, date := range []string{"2026-11-23", "2026-11-25", "2026-11-30", "2026-12-02"} {
+		event := list.Events[i]
+		if event.ID != created.Event.ID || event.StartAt.UTC().Format("2006-01-02T15:04") != date+"T05:30" {
+			t.Fatal("unexpected occurrence", event)
+		}
+	}
+	path := "/api/v1/events/" + created.Event.ID
+	if c := api.do("PATCH", path, user, map[string]any{"repeat_until": nil, "version": created.Event.Version}, nil); c != 200 {
+		t.Fatal("clear recurrence", c)
+	}
+	if c := api.do("GET", window, user, nil, &list); c != 200 || len(list.Events) != 1 || !list.Events[0].StartAt.Equal(created.Event.StartAt) {
+		t.Fatal("single event", c, list)
+	}
+}
+
 type failingEvents struct{ err error }
 
 func (f failingEvents) ListCalendarEvents(context.Context, string, time.Time, time.Time) ([]store.CalendarEvent, error) {

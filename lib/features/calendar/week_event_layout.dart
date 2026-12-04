@@ -16,7 +16,7 @@ class WeekEventPlacement {
 
   final Task? task;
   final CalendarEvent? event;
-  String get id => event?.id ?? task!.id;
+  String get id => event?.occurrenceKey ?? task!.id;
   String get title => event?.title ?? task!.title;
   final int dayIndex;
   final int startMinute;
@@ -30,7 +30,7 @@ class _Candidate {
 
   final Task? task;
   final CalendarEvent? event;
-  String get id => event?.id ?? task!.id;
+  String get id => event?.occurrenceKey ?? task!.id;
   final int dayIndex;
   final int start;
   final int end;

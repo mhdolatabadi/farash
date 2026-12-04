@@ -28,6 +28,24 @@ Future<TaskDates?> showDuePicker(
   builder: (context) => DuePicker(initial: initial, dueOnly: dueOnly, now: now),
 );
 
+/// Uses the account's calendar to pick a required date without a time.
+Future<DateTime?> showCalendarDayPicker(
+  BuildContext context, {
+  required DateTime initial,
+}) async {
+  final dates = await showModalBottomSheet<TaskDates>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (_) => DuePicker(
+      initial: TaskDates(due: TaskDue.onDay(initial)),
+      dueOnly: true,
+      dayOnly: true,
+    ),
+  );
+  return dates?.due?.day;
+}
+
 /// A short line for the dates, such as "فردا ۱۴:۰۰ · مهلت ۲۰ مهر".
 String describeDates(
   TaskDates dates,
@@ -57,11 +75,12 @@ class DuePicker extends StatefulWidget {
     super.key,
     required this.initial,
     this.dueOnly = false,
+    this.dayOnly = false,
     this.now,
   });
 
   final TaskDates initial;
-  final bool dueOnly;
+  final bool dueOnly, dayOnly;
   final DateTime? now;
 
   @override
@@ -224,13 +243,14 @@ class _DuePickerState extends State<DuePicker> {
                     selected: _selected == day,
                     onSelected: (_) => _select(day),
                   ),
-                ChoiceChip(
-                  label: Text(
-                    _target == _Target.due ? 'بدون تاریخ' : 'بدون مهلت',
+                if (!widget.dayOnly)
+                  ChoiceChip(
+                    label: Text(
+                      _target == _Target.due ? 'بدون تاریخ' : 'بدون مهلت',
+                    ),
+                    selected: _selected == null,
+                    onSelected: (_) => _select(null),
                   ),
-                  selected: _selected == null,
-                  onSelected: (_) => _select(null),
-                ),
               ],
             ),
             const SizedBox(height: 8),
@@ -242,7 +262,7 @@ class _DuePickerState extends State<DuePicker> {
               onSelect: _select,
               onShift: (by) => _shiftMonth(by, settings),
             ),
-            if (_target == _Target.due && _day != null) ...[
+            if (!widget.dayOnly && _target == _Target.due && _day != null) ...[
               const SizedBox(height: 8),
               Wrap(
                 crossAxisAlignment: WrapCrossAlignment.center,

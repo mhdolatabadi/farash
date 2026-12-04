@@ -6,6 +6,7 @@ import 'package:menval/core/calendar/date_labels.dart';
 import 'package:menval/core/calendar/time_zone.dart';
 import 'package:menval/features/calendar/calendar_event.dart';
 import 'package:menval/features/calendar/calendar_events_controller.dart';
+import 'package:menval/features/tasks/presentation/due_picker.dart';
 
 /// Inline capture keeps the timetable visible and retains input after failure.
 class CalendarEventComposer extends StatefulWidget {
@@ -13,7 +14,6 @@ class CalendarEventComposer extends StatefulWidget {
     super.key,
     required this.controller,
     required this.day,
-    required this.weekStart,
     required this.onSaved,
     required this.onCancel,
     required this.onDeleted,
@@ -21,7 +21,7 @@ class CalendarEventComposer extends StatefulWidget {
     this.initialRange,
   });
   final CalendarEventsController controller;
-  final DateTime day, weekStart;
+  final DateTime day;
   final CalendarEvent? existing;
   final (int, int)? initialRange;
   final VoidCallback onSaved, onCancel;
@@ -33,15 +33,37 @@ class CalendarEventComposer extends StatefulWidget {
 class _CalendarEventComposerState extends State<CalendarEventComposer> {
   late final _title = TextEditingController(text: widget.existing?.title ?? '');
   late final _start = TextEditingController(
-    text: _clock(widget.existing?.localStart, widget.initialRange?.$1 ?? 540),
+    text: _clock(widget.existing?.editorStart, widget.initialRange?.$1 ?? 540),
   );
   late final _end = TextEditingController(
-    text: _clock(widget.existing?.localEnd, widget.initialRange?.$2 ?? 600),
+    text: _clock(widget.existing?.editorEnd, widget.initialRange?.$2 ?? 600),
   );
-  late DateTime _day = dayOf(widget.existing?.localStart ?? widget.day);
+  late DateTime _day = dayOf(widget.existing?.editorStart ?? widget.day);
   late final int _endDayOffset = widget.existing == null
       ? 0
-      : daysBetween(widget.existing!.localStart, widget.existing!.localEnd);
+      : daysBetween(widget.existing!.editorStart, widget.existing!.editorEnd);
+  late bool _weekly = widget.existing?.repeatUntil != null;
+  late DateTime? _repeatUntil = widget.existing?.repeatUntil;
+  late int _weekdayMask = widget.existing?.repeatWeekdays ?? 0;
+
+  int get _selectedWeekdays =>
+      _weekdayMask == 0 ? 1 << (_day.weekday - 1) : _weekdayMask;
+
+  Future<void> _pickDay({required bool end}) async {
+    final day = await showCalendarDayPicker(
+      context,
+      initial: end ? _repeatUntil ?? _day : _day,
+    );
+    if (!mounted || day == null) return;
+    setState(() {
+      if (end) {
+        _repeatUntil = day;
+      } else {
+        _day = day;
+      }
+    });
+  }
+
   final _attempt = CalendarEventCreateAttempt();
   final _titleFocus = FocusNode();
   String? _validation;
@@ -94,6 +116,26 @@ class _CalendarEventComposerState extends State<CalendarEventComposer> {
       );
       return;
     }
+    if (_weekly && (_repeatUntil == null || _repeatUntil!.isBefore(_day))) {
+      setState(
+        () => _validation =
+            'تاریخ پایان تکرار را در روز شروع یا بعد از آن انتخاب کنید.',
+      );
+      return;
+    }
+    if (_weekly) {
+      final firstOffset = List.generate(7, (offset) => offset).firstWhere(
+        (offset) =>
+            _selectedWeekdays & (1 << ((_day.weekday - 1 + offset) % 7)) != 0,
+      );
+      if (daysBetween(_day, _repeatUntil!) < firstOffset) {
+        setState(
+          () => _validation =
+              'در این بازه هیچ‌کدام از روزهای انتخاب‌شده قرار ندارند.',
+        );
+        return;
+      }
+    }
     final begin = DateTime(
       _day.year,
       _day.month,
@@ -128,6 +170,8 @@ class _CalendarEventComposerState extends State<CalendarEventComposer> {
         start: begin,
         end: finish,
         timeZone: zone,
+        repeatUntil: _weekly ? _repeatUntil : null,
+        repeatWeekdays: _weekly ? _selectedWeekdays : 0,
       ),
       existing: widget.existing,
       attempt: _attempt,
@@ -141,15 +185,6 @@ class _CalendarEventComposerState extends State<CalendarEventComposer> {
     builder: (context, _) {
       final busy = widget.controller.saving,
           settings = CalendarScope.of(context);
-      final days = [
-        for (var i = 0; i < 7; i++)
-          DateTime(
-            widget.weekStart.year,
-            widget.weekStart.month,
-            widget.weekStart.day + i,
-          ),
-      ];
-      if (!days.contains(_day)) days.add(_day);
       final error = _validation ?? widget.controller.error;
       return SoftWell(
         radius: 16,
@@ -196,30 +231,11 @@ class _CalendarEventComposerState extends State<CalendarEventComposer> {
               runSpacing: 10,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                SizedBox(
-                  width: 210,
-                  child: DropdownButtonFormField<DateTime>(
-                    key: const ValueKey('event-day'),
-                    initialValue: _day,
-                    isExpanded: true,
-                    itemHeight: null,
-                    decoration: const InputDecoration(labelText: 'روز'),
-                    items: [
-                      for (final d in days)
-                        DropdownMenuItem(
-                          value: d,
-                          child: Text(
-                            formatDate(d, settings, withWeekday: true),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                    ],
-                    onChanged: busy
-                        ? null
-                        : (day) {
-                            if (day != null) setState(() => _day = day);
-                          },
+                OutlinedButton(
+                  key: const ValueKey('event-day'),
+                  onPressed: busy ? null : () => _pickDay(end: false),
+                  child: Text(
+                    'از ${formatDate(_day, settings, withWeekday: true)}',
                   ),
                 ),
                 SizedBox(
@@ -269,6 +285,40 @@ class _CalendarEventComposerState extends State<CalendarEventComposer> {
                   ),
               ],
             ),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: FilterChip(
+                label: const Text('هر هفته'),
+                selected: _weekly,
+                onSelected: busy
+                    ? null
+                    : (value) => setState(() => _weekly = value),
+              ),
+            ),
+            if (_weekly) ...[
+              Wrap(
+                spacing: 6,
+                children: [
+                  for (var offset = 0; offset < 7; offset++)
+                    _weekdayChip((settings.weekStart - 1 + offset) % 7, busy),
+                ],
+              ),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: OutlinedButton(
+                  onPressed: busy ? null : () => _pickDay(end: true),
+                  child: Text(
+                    _repeatUntil == null
+                        ? 'انتخاب تاریخ پایان تکرار'
+                        : 'تا ${formatDate(_repeatUntil!, settings)}',
+                  ),
+                ),
+              ),
+              if (widget.existing?.repeatUntil != null)
+                const Text(
+                  'ویرایش یا حذف روی همهٔ وقوع‌های این رویداد اعمال می‌شود.',
+                ),
+            ],
             if (_endDayOffset > 0)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
@@ -299,4 +349,15 @@ class _CalendarEventComposerState extends State<CalendarEventComposer> {
       );
     },
   );
+  Widget _weekdayChip(int index, bool busy) {
+    final bit = 1 << index;
+    final selected = _selectedWeekdays & bit != 0;
+    return FilterChip(
+      label: Text(weekdayNames[index]),
+      selected: selected,
+      onSelected: busy || (selected && _selectedWeekdays == bit)
+          ? null
+          : (_) => setState(() => _weekdayMask = _selectedWeekdays ^ bit),
+    );
+  }
 }

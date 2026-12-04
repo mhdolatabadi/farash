@@ -40,3 +40,33 @@ func TestCalendarEventValidation(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestCalendarOccurrencesAcrossDSTAndInclusiveEnd(t *testing.T) {
+	zone, err := time.LoadLocation("America/New_York")
+	if err != nil {
+		t.Fatal(err)
+	}
+	start := time.Date(2026, 3, 5, 9, 0, 0, 0, zone)
+	until := "2026-03-16"
+	event := CalendarEvent{
+		StartAt: start, EndAt: start.Add(time.Hour), TimeZone: zone.String(),
+		RepeatUntil: &until, RepeatWeekdays: eventWeekdayBit(time.Monday) | eventWeekdayBit(time.Thursday),
+	}
+	events := calendarOccurrences(event, start.AddDate(0, 0, -1), start.AddDate(0, 0, 20))
+	if len(events) != 4 {
+		t.Fatalf("got %d occurrences: %+v", len(events), events)
+	}
+	for i, day := range []int{5, 9, 12, 16} {
+		occurrence := events[i]
+		selected := occurrence.StartAt.In(zone)
+		if selected.Day() != day || selected.Hour() != 9 || occurrence.EndAt.Sub(occurrence.StartAt) != time.Hour || !occurrence.SeriesStart.Equal(start) {
+			t.Fatalf("occurrence %d: %+v", i, occurrence)
+		}
+	}
+	if events[0].StartAt.Hour() == events[1].StartAt.Hour() {
+		t.Fatal("expected UTC hour to follow the local DST transition")
+	}
+	if tail := calendarOccurrences(event, start.AddDate(0, 0, 30), start.AddDate(0, 0, 37)); len(tail) != 0 {
+		t.Fatal(tail)
+	}
+}

@@ -90,6 +90,28 @@ void expectVisibleWeek(WidgetTester tester, {required double bottom}) {
 }
 
 void main() {
+  testWidgets('weekly series saves multiple weekdays through the chosen date', (
+    tester,
+  ) async {
+    final api = FakeCalendarEventsApi();
+    await pumpCalendar(tester, api);
+    await tester.tap(find.byTooltip('رویداد جدید'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('event-title')), 'ورزش');
+    await tester.tap(find.widgetWithText(FilterChip, 'هر هفته'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilterChip, 'چهارشنبه'));
+    await tester.tap(find.text('انتخاب تاریخ پایان تکرار'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('۱۰'));
+    await tester.tap(find.text('تأیید'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('ذخیرهٔ رویداد'));
+    await tester.pumpAndSettle();
+    expect(api.rows.single['repeat_weekdays'], 5);
+    expect(api.rows.single['repeat_until'], '2026-12-01');
+  });
+
   for (final kind in [PointerDeviceKind.mouse, PointerDeviceKind.touch]) {
     testWidgets('calendar range selection prefills and saves with $kind', (
       tester,

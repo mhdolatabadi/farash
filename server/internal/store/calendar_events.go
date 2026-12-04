@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
+	"sort"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -21,21 +22,27 @@ var (
 
 // CalendarEvent is an owned appointment, independent of tasks and providers.
 type CalendarEvent struct {
-	ID       string    `json:"id"`
-	Title    string    `json:"title"`
-	StartAt  time.Time `json:"start_at"`
-	EndAt    time.Time `json:"end_at"`
-	TimeZone string    `json:"time_zone"`
-	Version  int64     `json:"version"`
+	ID             string     `json:"id"`
+	Title          string     `json:"title"`
+	StartAt        time.Time  `json:"start_at"`
+	EndAt          time.Time  `json:"end_at"`
+	TimeZone       string     `json:"time_zone"`
+	Version        int64      `json:"version"`
+	RepeatWeekdays int        `json:"repeat_weekdays,omitempty"`
+	RepeatUntil    *string    `json:"repeat_until,omitempty"`
+	SeriesStart    *time.Time `json:"series_start_at,omitempty"`
+	SeriesEnd      *time.Time `json:"series_end_at,omitempty"`
 }
 
 type CalendarEventInput struct {
-	Title      *string `json:"title"`
-	StartAt    *string `json:"start_at"`
-	EndAt      *string `json:"end_at"`
-	TimeZone   *string `json:"time_zone"`
-	Version    *int64  `json:"version,omitempty"`
-	RequestKey string  `json:"request_key,omitempty"`
+	Title          *string          `json:"title"`
+	StartAt        *string          `json:"start_at"`
+	EndAt          *string          `json:"end_at"`
+	TimeZone       *string          `json:"time_zone"`
+	Version        *int64           `json:"version,omitempty"`
+	RepeatWeekdays *int             `json:"repeat_weekdays"`
+	RepeatUntil    Optional[string] `json:"repeat_until"`
+	RequestKey     string           `json:"request_key,omitempty"`
 }
 
 func (in CalendarEventInput) apply(e *CalendarEvent) error {
@@ -57,9 +64,36 @@ func (in CalendarEventInput) apply(e *CalendarEvent) error {
 	if in.TimeZone != nil {
 		e.TimeZone = *in.TimeZone
 	}
-	_, zoneErr := time.LoadLocation(e.TimeZone)
+	zone, zoneErr := time.LoadLocation(e.TimeZone)
 	if e.Title == "" || utf8.RuneCountInString(e.Title) > 200 || e.StartAt.Year() < 2000 || e.EndAt.Year() > 2200 || !e.EndAt.After(e.StartAt) || e.EndAt.Sub(e.StartAt) > 7*24*time.Hour || e.TimeZone == "" || e.TimeZone == "Local" || zoneErr != nil {
 		return ErrEventInvalid
+	}
+	if in.RepeatUntil.Set {
+		e.RepeatUntil = in.RepeatUntil.Value
+	}
+	if in.RepeatWeekdays != nil {
+		e.RepeatWeekdays = *in.RepeatWeekdays
+	}
+	if e.RepeatWeekdays < 0 || e.RepeatWeekdays > 127 {
+		return ErrEventInvalid
+	}
+	if e.RepeatUntil == nil {
+		e.RepeatWeekdays = 0
+	}
+	if e.RepeatUntil != nil {
+		until, err := time.Parse(time.DateOnly, *e.RepeatUntil)
+		first, _ := time.Parse(time.DateOnly, e.StartAt.In(zone).Format(time.DateOnly))
+		if err != nil || until.Year() > 2200 || until.Before(first) {
+			return ErrEventInvalid
+		}
+		if e.RepeatWeekdays != 0 {
+			for e.RepeatWeekdays&eventWeekdayBit(first.Weekday()) == 0 {
+				first = first.AddDate(0, 0, 1)
+			}
+			if first.After(until) {
+				return ErrEventInvalid
+			}
+		}
 	}
 	return nil
 }
@@ -75,11 +109,11 @@ func ParseEventWindow(from, to string) (time.Time, time.Time, error) {
 	return a.UTC(), b.UTC(), nil
 }
 
-const eventColumns = `id,title,start_at,end_at,time_zone,version`
+const eventColumns = `id,title,start_at,end_at,time_zone,version,repeat_until::text,repeat_weekdays`
 
 func scanEvent(row pgx.Row) (CalendarEvent, error) {
 	var e CalendarEvent
-	err := row.Scan(&e.ID, &e.Title, &e.StartAt, &e.EndAt, &e.TimeZone, &e.Version)
+	err := row.Scan(&e.ID, &e.Title, &e.StartAt, &e.EndAt, &e.TimeZone, &e.Version, &e.RepeatUntil, &e.RepeatWeekdays)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = ErrEventNotFound
 	}
@@ -87,23 +121,85 @@ func scanEvent(row pgx.Row) (CalendarEvent, error) {
 }
 
 func (s *Store) ListCalendarEvents(ctx context.Context, owner string, from, to time.Time) ([]CalendarEvent, error) {
-	rows, err := s.pool.Query(ctx, `SELECT `+eventColumns+` FROM native_calendar_events WHERE owner_id=$1 AND deleted_at IS NULL AND start_at<$3 AND end_at>$2 ORDER BY start_at,id LIMIT 1001`, owner, from, to)
+	rows, err := s.pool.Query(ctx, `SELECT `+eventColumns+` FROM native_calendar_events
+ WHERE owner_id=$1 AND deleted_at IS NULL AND start_at<$3
+ AND (end_at>$2 OR repeat_until >= ($2::timestamptz AT TIME ZONE 'UTC')::date - 8)`, owner, from, to)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	events := []CalendarEvent{}
 	for rows.Next() {
-		e, err := scanEvent(rows)
+		event, err := scanEvent(rows)
 		if err != nil {
 			return nil, err
 		}
-		events = append(events, e)
+		events = append(events, calendarOccurrences(event, from, to)...)
+		if len(events) > 1000 {
+			return nil, ErrEventLimit
+		}
 	}
-	if len(events) > 1000 {
-		return nil, ErrEventLimit
-	}
+	sort.SliceStable(events, func(i, j int) bool {
+		if events[i].StartAt.Equal(events[j].StartAt) {
+			return events[i].ID < events[j].ID
+		}
+		return events[i].StartAt.Before(events[j].StartAt)
+	})
 	return events, rows.Err()
+}
+
+func calendarOccurrences(event CalendarEvent, from, to time.Time) []CalendarEvent {
+	if event.RepeatUntil == nil {
+		if event.StartAt.Before(to) && event.EndAt.After(from) {
+			return []CalendarEvent{event}
+		}
+		return nil
+	}
+	zone, err := time.LoadLocation(event.TimeZone)
+	if err != nil {
+		return nil
+	}
+	anchor := event.StartAt.In(zone)
+	length := event.EndAt.Sub(event.StartAt)
+	// Look only at dates near the requested window, including overnight spill.
+	dayOffset := max(0, int(from.Sub(anchor)/(24*time.Hour))-8)
+	mask := event.RepeatWeekdays
+	if mask == 0 {
+		mask = eventWeekdayBit(anchor.Weekday())
+	}
+	var result []CalendarEvent
+	for ; ; dayOffset++ {
+		day := time.Date(anchor.Year(), anchor.Month(), anchor.Day()+dayOffset, 12, 0, 0, 0, zone)
+		if day.Format(time.DateOnly) > *event.RepeatUntil || day.After(to.Add(24*time.Hour)) {
+			break
+		}
+		if mask&eventWeekdayBit(day.Weekday()) == 0 {
+			continue
+		}
+		start := time.Date(day.Year(), day.Month(), day.Day(), anchor.Hour(), anchor.Minute(), anchor.Second(), anchor.Nanosecond(), zone)
+		// During a DST gap the selected wall time does not exist.
+		if start.Hour() != anchor.Hour() || start.Minute() != anchor.Minute() {
+			continue
+		}
+		end := start.Add(length)
+		if dayOffset == 0 {
+			start = event.StartAt
+			end = event.EndAt
+		}
+		if !start.Before(to) || !end.After(from) {
+			continue
+		}
+		occurrence := event
+		occurrence.SeriesStart, occurrence.SeriesEnd = &event.StartAt, &event.EndAt
+		occurrence.StartAt, occurrence.EndAt = start.UTC(), end.UTC()
+		result = append(result, occurrence)
+	}
+
+	return result
+}
+
+func eventWeekdayBit(day time.Weekday) int {
+	return 1 << ((int(day) + 6) % 7)
 }
 
 func (s *Store) CreateCalendarEvent(ctx context.Context, owner string, in CalendarEventInput) (CalendarEvent, error) {
@@ -148,7 +244,7 @@ func (s *Store) CreateCalendarEvent(ctx context.Context, owner string, in Calend
 		return e, ErrEventLimit
 	}
 	e.ID = newID()
-	if _, err = tx.Exec(ctx, `INSERT INTO native_calendar_events(id,owner_id,title,start_at,end_at,time_zone) VALUES($1,$2,$3,$4,$5,$6)`, e.ID, owner, e.Title, e.StartAt, e.EndAt, e.TimeZone); err != nil {
+	if _, err = tx.Exec(ctx, `INSERT INTO native_calendar_events(id,owner_id,title,start_at,end_at,time_zone,repeat_until,repeat_weekdays) VALUES($1,$2,$3,$4,$5,$6,$7::text::date,$8)`, e.ID, owner, e.Title, e.StartAt, e.EndAt, e.TimeZone, e.RepeatUntil, e.RepeatWeekdays); err != nil {
 		return e, err
 	}
 	if in.RequestKey != "" {
@@ -180,7 +276,7 @@ func (s *Store) UpdateCalendarEvent(ctx context.Context, owner, id string, in Ca
 		return e, err
 	}
 	e.Version++
-	_, err = tx.Exec(ctx, `UPDATE native_calendar_events SET title=$3,start_at=$4,end_at=$5,time_zone=$6,version=$7 WHERE owner_id=$1 AND id=$2`, owner, id, e.Title, e.StartAt, e.EndAt, e.TimeZone, e.Version)
+	_, err = tx.Exec(ctx, `UPDATE native_calendar_events SET title=$3,start_at=$4,end_at=$5,time_zone=$6,version=$7,repeat_until=$8::text::date,repeat_weekdays=$9 WHERE owner_id=$1 AND id=$2`, owner, id, e.Title, e.StartAt, e.EndAt, e.TimeZone, e.Version, e.RepeatUntil, e.RepeatWeekdays)
 	if err != nil {
 		return e, err
 	}
