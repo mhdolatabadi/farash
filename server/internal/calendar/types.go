@@ -37,12 +37,13 @@ type Attempt struct {
 	WriteAccess bool
 }
 type Connection struct {
-	ID          string `json:"id"`
-	Provider    string `json:"provider"`
-	Status      string `json:"status"`
-	Version     int64  `json:"version"`
-	Owner       string `json:"-"`
-	Credentials []byte `json:"-"`
+	ID              string `json:"id"`
+	Provider        string `json:"provider"`
+	Status          string `json:"status"`
+	Version         int64  `json:"version"`
+	Owner           string `json:"-"`
+	WriteAuthorized bool   `json:"write_authorized,omitempty"`
+	Credentials     []byte `json:"-"`
 }
 type Calendar struct {
 	ID         string `json:"id"`

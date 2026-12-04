@@ -11,11 +11,20 @@ abstract interface class CalendarConnectionsApi {
 }
 
 class CalendarConnection {
-  const CalendarConnection(this.id, this.status);
+  const CalendarConnection(
+    this.id,
+    this.status, {
+    this.writeAuthorized = false,
+  });
   factory CalendarConnection.fromJson(Map<String, dynamic> json) =>
-      CalendarConnection(json['id'] as String, json['status'] as String);
+      CalendarConnection(
+        json['id'] as String,
+        json['status'] as String,
+        writeAuthorized: json['write_authorized'] == true,
+      );
   final String id;
   final String status;
+  final bool writeAuthorized;
   bool get needsReconnect => status == 'reconnect_required';
 }
 

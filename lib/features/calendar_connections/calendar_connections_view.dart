@@ -287,7 +287,8 @@ class _CalendarConnectionsViewState extends State<CalendarConnectionsView>
                         ],
                       ),
                       if (controller.writeConsentEnabled &&
-                          !controller.writeUpgrade)
+                          !controller.writeUpgrade &&
+                          !connection.writeAuthorized)
                         Align(
                           alignment: AlignmentDirectional.centerStart,
                           child: OutlinedButton(

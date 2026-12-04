@@ -44,7 +44,7 @@ func calendarRoutes(mux *http.ServeMux, auth *authHandler, s *cal.Service) {
 		connections := []cal.Connection{}
 		if s != nil {
 			var e error
-			connections, e = s.Repo.List(r.Context(), u.ID)
+			connections, e = s.Connections(r.Context(), u.ID)
 			if e != nil {
 				calendarError(w, e)
 				return

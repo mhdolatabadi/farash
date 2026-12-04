@@ -147,7 +147,33 @@ func (s *Service) Complete(ctx context.Context, owner, code string) (Connection,
 	if token.WriteAuthorized && !s.Config.WriteConsentEnabled {
 		return Connection{}, ErrWriteConsent
 	}
-	return s.Repo.Save(ctx, owner, epoch, id, credentials)
+	saved, err := s.Repo.Save(ctx, owner, epoch, id, credentials)
+	if err == nil {
+		saved.WriteAuthorized = token.WriteAuthorized
+	}
+	return saved, err
+}
+
+func (s *Service) Connections(ctx context.Context, owner string) ([]Connection, error) {
+	connections, err := s.Repo.List(ctx, owner)
+	if err != nil || !s.Config.WriteConsentEnabled {
+		return connections, err
+	}
+	for i, entry := range connections {
+		if entry.Status == "connected" {
+			current, err := s.Repo.Get(ctx, owner, entry.ID)
+			if err == ErrNotFound {
+				continue
+			}
+			if err != nil {
+				return nil, err
+			}
+			token, err := s.token(current)
+			connections[i].WriteAuthorized = err == nil && current.Status == "connected" &&
+				token.WriteAuthorized && hasWriteScope(token.Scope)
+		}
+	}
+	return connections, nil
 }
 
 func (s *Service) lock(id string) func() {
