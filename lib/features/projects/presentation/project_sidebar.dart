@@ -408,15 +408,19 @@ class _SectionAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PressDepth(
-      shadows: true,
-      child: IconButton(
-        tooltip: tooltip,
-        iconSize: 18,
-        constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-        padding: EdgeInsets.zero,
-        icon: Icon(icon),
-        onPressed: onPressed,
+    return SoftTile(
+      radius: 12,
+      depth: 2,
+      padding: EdgeInsets.zero,
+      child: PressDepth(
+        child: IconButton(
+          tooltip: tooltip,
+          iconSize: 18,
+          constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+          padding: EdgeInsets.zero,
+          icon: Icon(icon),
+          onPressed: onPressed,
+        ),
       ),
     );
   }

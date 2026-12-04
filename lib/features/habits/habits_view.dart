@@ -793,13 +793,21 @@ class HabitRow extends StatelessWidget {
                 ),
               ),
 
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(10),
+              if (stats.counts(stats.today))
+                SoftWell(
+                  key: ValueKey('habit-today-inset-${habit.id}'),
+                  radius: 12,
+                  padding: EdgeInsets.zero,
+                  child: check(0),
+                )
+              else
+                SoftTile(
+                  key: ValueKey('habit-today-raised-${habit.id}'),
+                  radius: 12,
+                  depth: 2,
+                  padding: EdgeInsets.zero,
+                  child: check(0),
                 ),
-                child: check(0),
-              ),
               Expanded(
                 child: ListView.builder(
                   key: ValueKey('habit-history-${habit.id}'),

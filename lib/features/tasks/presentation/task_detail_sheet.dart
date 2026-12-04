@@ -83,7 +83,9 @@ class TaskDetailEditorState extends State<TaskDetailEditor> {
     final workspace = WorkspaceEditsScope.of(context);
     if (workspace != _workspace) _workspace?.unregister(this);
     _workspace = workspace;
-    if (widget.onResult != null) _workspace?.register(this, canLeave);
+    if (widget.onResult != null) {
+      _workspace?.register(this, canLeave, () => _close(null));
+    }
   }
 
   final _formKey = GlobalKey<FormState>();
@@ -341,18 +343,7 @@ class TaskDetailEditorState extends State<TaskDetailEditor> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (side) ...[
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                'جزئیات کار',
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-            heading,
-          ],
+          if (side) heading,
           // A side sheet keeps its actions at the bottom edge; a bottom
           // sheet is as tall as its content.
           Flexible(
@@ -370,8 +361,6 @@ class TaskDetailEditorState extends State<TaskDetailEditor> {
                 children: [
                   if (!side) heading,
                   const SizedBox(height: 12),
-                  // The properties sit in one well, the checklist and
-                  // subtasks in another.
                   SoftWell(
                     padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 8, 4),
                     child: Column(
@@ -487,15 +476,8 @@ class TaskDetailEditorState extends State<TaskDetailEditor> {
                                   setState(() => _labelIds = ids),
                             ),
                           ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  SoftWell(
-                    padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 8, 4),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
+                        const SizedBox(height: Space.xs),
+                        const Divider(height: 1),
                         _Checklist(
                           description: _description,
                           newItem: _newItem,
@@ -660,7 +642,6 @@ class PriorityPicker extends StatelessWidget {
   Widget build(BuildContext context) => Align(
     alignment: AlignmentDirectional.centerEnd,
     child: PressDepth(
-      shadows: true,
       child: PopupMenuButton<TaskPriority>(
         tooltip: value.label,
         initialValue: value,
@@ -680,7 +661,19 @@ class PriorityPicker extends StatelessWidget {
         ],
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-          child: Center(widthFactor: 1, child: _flag(context, value)),
+          child: SoftTile(
+            radius: 12,
+            depth: 2,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _flag(context, value),
+                const SizedBox(width: 4),
+                Icon(Icons.expand_more, size: 16),
+              ],
+            ),
+          ),
         ),
       ),
     ),
@@ -957,21 +950,23 @@ class _ActionRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final color = theme.colorScheme.primary;
-    return Semantics(
-      button: true,
-      child: InkWell(
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: SoftTile(
+        radius: 12,
+        depth: 2,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48),
           child: Row(
             children: [
-              Icon(icon, color: color),
-              const SizedBox(width: Space.md),
+              Icon(icon, size: 20, color: color),
+              const SizedBox(width: Space.sm),
               Expanded(
                 child: Text(
                   label,
-                  style: theme.textTheme.bodyLarge?.copyWith(color: color),
+                  style: theme.textTheme.bodyMedium?.copyWith(color: color),
                 ),
               ),
             ],
