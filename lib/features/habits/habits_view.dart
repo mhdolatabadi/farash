@@ -604,16 +604,14 @@ class _DayHeader extends SliverPersistentHeaderDelegate {
         ),
         SizedBox(width: cellWidth, child: _dateLabel(context, 0)),
         Expanded(
-          child: SingleChildScrollView(
+          child: ListView.builder(
             key: const ValueKey('habit-history-header'),
             scrollDirection: Axis.horizontal,
+            padding: EdgeInsets.zero,
+            itemExtent: cellWidth,
             controller: controller,
-            child: Row(
-              children: [
-                for (var i = 1; i < columns; i++)
-                  SizedBox(width: cellWidth, child: _dateLabel(context, i)),
-              ],
-            ),
+            itemCount: columns - 1,
+            itemBuilder: (context, index) => _dateLabel(context, index + 1),
           ),
         ),
         SizedBox(
@@ -803,13 +801,14 @@ class HabitRow extends StatelessWidget {
                 child: check(0),
               ),
               Expanded(
-                child: SingleChildScrollView(
+                child: ListView.builder(
                   key: ValueKey('habit-history-${habit.id}'),
                   scrollDirection: Axis.horizontal,
+                  padding: EdgeInsets.zero,
+                  itemExtent: cellWidth,
                   controller: historyController,
-                  child: Row(
-                    children: [for (var i = 1; i < columns; i++) check(i)],
-                  ),
+                  itemCount: columns - 1,
+                  itemBuilder: (context, index) => check(index + 1),
                 ),
               ),
               SizedBox(

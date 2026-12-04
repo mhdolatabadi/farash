@@ -181,17 +181,21 @@ void main() {
       expect(find.byTooltip('نمایش ۷ روز'), findsNothing);
       expect(find.byTooltip('نمایش ۱۴ روز'), findsNothing);
       expect(find.byTooltip('نمایش ۳۰ روز'), findsNothing);
-      expect(cellFor(today - 29), findsOneWidget);
-      await tester.ensureVisible(cellFor(pastDay));
+      final history = tester.widget<ListView>(
+        find.byKey(ValueKey('habit-history-${habit.id}')),
+      );
+      expect(history.childrenDelegate.estimatedChildCount, 29);
+      final scroll = history.controller!;
+      scroll.jumpTo((today - pastDay - 1) * habitCellWidth);
       await tester.pumpAndSettle();
       await tester.tap(cellFor(pastDay));
       await tester.pumpAndSettle();
       expect(api.calls.last.$2, endsWith('/entries/${dayKey(pastDay)}'));
       expect(controller.byId(habit.id)!.entries[pastDay]?.value, 1);
 
-      await tester.ensureVisible(cellFor(today));
+      scroll.jumpTo(0);
       await tester.pumpAndSettle();
-      await tester.ensureVisible(cellFor(pastDay));
+      scroll.jumpTo((today - pastDay - 1) * habitCellWidth);
       await tester.pumpAndSettle();
       final cell = tester.widget<CheckCell>(cellFor(pastDay));
       expect(cell.stats.counts(pastDay), isTrue);
@@ -215,17 +219,14 @@ void main() {
     );
     await tester.drag(history, const Offset(160, 0));
     await tester.pumpAndSettle();
-    final offset = tester
-        .widget<SingleChildScrollView>(history)
-        .controller!
-        .offset;
+    final offset = tester.widget<ListView>(history).controller!.offset;
     expect(offset, greaterThan(0));
-    final header = tester.widget<SingleChildScrollView>(
+    final header = tester.widget<ListView>(
       find.byKey(const ValueKey('habit-history-header')),
     );
     expect(header.controller!.offset, closeTo(offset, 0.1));
     for (final habit in controller.all) {
-      final row = tester.widget<SingleChildScrollView>(
+      final row = tester.widget<ListView>(
         find.byKey(ValueKey('habit-history-${habit.id}')),
       );
       expect(row.controller!.offset, closeTo(offset, 0.1));
@@ -244,8 +245,7 @@ void main() {
     final history = find.byKey(
       ValueKey('habit-history-${controller.all.first.id}'),
     );
-    ScrollController scroll() =>
-        tester.widget<SingleChildScrollView>(history).controller!;
+    ScrollController scroll() => tester.widget<ListView>(history).controller!;
     final originalPeriod = tester
         .widget<Text>(find.byKey(const ValueKey('habit-visible-period')))
         .data;
