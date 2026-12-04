@@ -152,6 +152,11 @@ void main() {
         tester.getRect(find.byType(TaskDetailEditor)).right,
         lessThan(tester.getRect(find.byType(TaskTile).first).left),
       );
+      final priority = find.descendant(
+        of: find.byType(TaskDetailEditor),
+        matching: find.byType(PriorityPicker),
+      );
+      expect(tester.getSize(priority).height, lessThan(80));
       await tester.enterText(
         find.byKey(const ValueKey('task-title')),
         'پیش‌نویس طراحی',
