@@ -654,16 +654,18 @@ class PriorityPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final vertical =
-            constraints.maxWidth < 272 ||
-            (constraints.maxWidth < 320 &&
-                MediaQuery.textScalerOf(context).scale(14) > 18);
+        final largeText = MediaQuery.textScalerOf(context).scale(14) > 18;
+        final compact = constraints.maxWidth < (largeText ? 320 : 272);
+        final vertical = constraints.maxWidth < (largeText ? 224 : 192);
         return SegmentedButton<TaskPriority>(
           direction: vertical ? Axis.vertical : Axis.horizontal,
           showSelectedIcon: false,
           style: const ButtonStyle(
             visualDensity: VisualDensity.standard,
             tapTargetSize: MaterialTapTargetSize.padded,
+            padding: WidgetStatePropertyAll(
+              EdgeInsets.symmetric(horizontal: 6),
+            ),
             minimumSize: WidgetStatePropertyAll(Size(48, 48)),
             // A stadium turns into an oval when the segments stack.
             shape: WidgetStatePropertyAll(
@@ -677,11 +679,13 @@ class PriorityPicker extends StatelessWidget {
               ButtonSegment(
                 value: p,
                 tooltip: p.label,
-                icon: Icon(
-                  p == TaskPriority.p4 ? Icons.outlined_flag : Icons.flag,
-                  size: 18,
-                  color: p.colorIn(context),
-                ),
+                icon: compact
+                    ? null
+                    : Icon(
+                        p == TaskPriority.p4 ? Icons.outlined_flag : Icons.flag,
+                        size: 18,
+                        color: p.colorIn(context),
+                      ),
                 label: Text(persianDigits(p.level)),
               ),
           ],
