@@ -184,12 +184,6 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
     } finally {
       if (mounted && _leaving.remove(task.id) != null) setState(() {});
     }
-    if (completing && mounted) {
-      _snack(
-        '«${task.title}» انجام شد.',
-        undo: () => _run(() => _tasks.setCompleted(task, false)),
-      );
-    }
   });
 
   Future<void> _delete(Task task) => _run(() async {

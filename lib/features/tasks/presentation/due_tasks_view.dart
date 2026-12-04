@@ -306,13 +306,6 @@ class _DueTasksViewState extends State<DueTasksView> {
     await widget.api.closeTask(token, task.id);
     if (!mounted) return;
     setState(() => _tasks = [..._tasks]..removeWhere((t) => t.id == task.id));
-    _snack(
-      '«${task.title}» انجام شد.',
-      undo: () => _run((token) async {
-        await widget.api.reopenTask(token, task.id);
-        await _load();
-      }),
-    );
   });
 
   /// Moves every late task to today, keeping each one's other fields;
