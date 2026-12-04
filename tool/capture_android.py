@@ -158,7 +158,33 @@ def start_fixture():
     time.sleep(8)
 
 
+def measure_navigation():
+    # Coordinates are obtained once so UIAutomator does not perturb frames.
+    xml = window_xml()
+    labels = ('تقویم', 'عادت‌ها', 'کارها') * 3
+    points = {}
+    for label in set(labels):
+        matches = matching_nodes(xml, label)
+        if not matches:
+            raise RuntimeError(f'Navigation benchmark could not find {label}')
+        x1, y1, x2, y2 = map(int, re.findall(r'\d+', matches[0].get('bounds')))
+        points[label] = (str((x1+x2)//2), str((y1+y2)//2))
+    before = adb('logcat', '-d', '-s', 'flutter:I').count(b'MENVAL_NAV_PERF ')
+    for label in labels:
+        adb('shell', 'input', 'tap', *points[label])
+        time.sleep(1)
+    log = adb('logcat', '-d', '-s', 'flutter:I')
+    lines = [line.split(b'MENVAL_NAV_PERF ', 1)[1]
+             for line in log.splitlines() if b'MENVAL_NAV_PERF ' in line][before:]
+    if len(lines) != len(labels):
+        raise RuntimeError(f'Expected {len(labels)} navigation samples, got {len(lines)}')
+    (OUT / 'navigation-perf.ndjson').write_bytes(b'\n'.join(lines) + b'\n')
+    print(f'Menval navigation measurements: {len(lines)} samples', flush=True)
+
+
 def capture_core():
+    if os.environ.get('MENVAL_CAPTURE_GROUP') == 'core':
+        measure_navigation()
     capture('weaving-light')
     capture_narrow('today-320-light')
     adb('shell', 'cmd', 'uimode', 'night', 'yes')

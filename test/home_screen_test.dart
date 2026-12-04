@@ -594,6 +594,7 @@ void main() {
       await tester.tap(fab);
       await tester.pumpAndSettle();
       final habitTitle = find.byKey(const ValueKey('inline-habit-title'));
+      expect(tester.getCenter(habitTitle).dy, greaterThan(600));
       expect(find.byKey(const ValueKey('inline-task-title')), findsNothing);
       expect(find.byType(ModalBarrier).hitTestable(), findsNothing);
       await tester.enterText(habitTitle, 'نرمش روزانه');
@@ -618,6 +619,7 @@ void main() {
       await tester.pumpAndSettle();
       final eventTitle = find.byKey(const ValueKey('event-title'));
       expect(eventTitle, findsOneWidget);
+      expect(tester.getCenter(eventTitle).dy, greaterThan(450));
       expect(find.byType(ModalBarrier).hitTestable(), findsNothing);
       await tester.enterText(eventTitle, 'جلسهٔ طراحی');
       await tester.tap(find.byTooltip('ذخیرهٔ رویداد'));

@@ -148,6 +148,7 @@ class CaptureNavigationTest(unittest.TestCase):
         for group in capture.GROUPS:
             with patch.dict(capture.os.environ, {'MENVAL_CAPTURE_GROUP': group}), \
                     patch.object(capture, 'start_fixture'), \
+                    patch.object(capture, 'measure_navigation'), \
                     patch.object(capture, 'adb'), \
                     patch.object(capture, 'tap'), \
                     patch.object(capture, 'open_drawer'), \

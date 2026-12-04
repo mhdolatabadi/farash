@@ -16,6 +16,8 @@ import '../test/support/fake_projects_api.dart';
 import '../test/support/fake_scrum_api.dart';
 import '../test/support/fake_habits_api.dart';
 
+import 'navigation_perf.dart';
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   SemanticsBinding.instance.ensureSemantics();
@@ -46,8 +48,10 @@ void main() {
         theme: MenvalTheme.light(),
         darkTheme: MenvalTheme.dark(),
         themeMode: appearance.mode,
-        builder: (context, child) =>
-            ThemePreferencesScope(preferences: appearance, child: child!),
+        builder: (context, child) => ThemePreferencesScope(
+          preferences: appearance,
+          child: ReviewNavigationTiming(child: child!),
+        ),
         home: HomeScreen(
           email: 'preview@example.com',
           onLogout: () {},
