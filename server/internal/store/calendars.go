@@ -14,7 +14,7 @@ func calendarErr(err error) error {
 	}
 	return err
 }
-func (s *Store) Begin(ctx context.Context, owner, ticket string, verifier []byte, client string, consent bool) error {
+func (s *Store) Begin(ctx context.Context, owner, ticket string, verifier []byte, client string, consent, writeAccess bool) error {
 	tx, e := s.pool.Begin(ctx)
 	if e != nil {
 		return e
@@ -36,7 +36,7 @@ func (s *Store) Begin(ctx context.Context, owner, ticket string, verifier []byte
 	if count >= 3 {
 		return cal.ErrLimit
 	}
-	_, e = tx.Exec(ctx, `INSERT INTO calendar_oauth_attempts(id,owner_id,epoch,client,ticket_hash,verifier,consent) SELECT $1,$2,epoch,$3,$4,$5,$6 FROM calendar_owner_epochs WHERE owner_id=$2`, newID(), owner, client, ticket, verifier, consent)
+	_, e = tx.Exec(ctx, `INSERT INTO calendar_oauth_attempts(id,owner_id,epoch,client,ticket_hash,verifier,consent,write_access) SELECT $1,$2,epoch,$3,$4,$5,$6,$7 FROM calendar_owner_epochs WHERE owner_id=$2`, newID(), owner, client, ticket, verifier, consent, writeAccess)
 	if e != nil {
 		return e
 	}
@@ -44,12 +44,12 @@ func (s *Store) Begin(ctx context.Context, owner, ticket string, verifier []byte
 }
 func (s *Store) Start(ctx context.Context, ticket, state, browser string) (cal.Attempt, error) {
 	var a cal.Attempt
-	e := s.pool.QueryRow(ctx, `UPDATE calendar_oauth_attempts SET ticket_hash=NULL,state_hash=$2,browser_hash=$3 WHERE ticket_hash=$1 AND expires_at>now() RETURNING owner_id,client,epoch,verifier,consent`, ticket, state, browser).Scan(&a.Owner, &a.Client, &a.Epoch, &a.Verifier, &a.Consent)
+	e := s.pool.QueryRow(ctx, `UPDATE calendar_oauth_attempts SET ticket_hash=NULL,state_hash=$2,browser_hash=$3 WHERE ticket_hash=$1 AND expires_at>now() RETURNING owner_id,client,epoch,verifier,consent,write_access`, ticket, state, browser).Scan(&a.Owner, &a.Client, &a.Epoch, &a.Verifier, &a.Consent, &a.WriteAccess)
 	return a, calendarErr(e)
 }
 func (s *Store) Consume(ctx context.Context, state, browser string) (cal.Attempt, error) {
 	var a cal.Attempt
-	e := s.pool.QueryRow(ctx, `DELETE FROM calendar_oauth_attempts WHERE state_hash=$1 AND browser_hash=$2 AND expires_at>now() RETURNING owner_id,client,epoch,verifier,consent`, state, browser).Scan(&a.Owner, &a.Client, &a.Epoch, &a.Verifier, &a.Consent)
+	e := s.pool.QueryRow(ctx, `DELETE FROM calendar_oauth_attempts WHERE state_hash=$1 AND browser_hash=$2 AND expires_at>now() RETURNING owner_id,client,epoch,verifier,consent,write_access`, state, browser).Scan(&a.Owner, &a.Client, &a.Epoch, &a.Verifier, &a.Consent, &a.WriteAccess)
 	return a, calendarErr(e)
 }
 func (s *Store) Save(ctx context.Context, owner string, epoch int64, id string, credentials []byte) (cal.Connection, error) {

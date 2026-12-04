@@ -26,8 +26,8 @@ func random() (string, error) {
 	return base64.RawURLEncoding.EncodeToString(b), e
 }
 func Hash(s string) string { v := sha256.Sum256([]byte(s)); return hex.EncodeToString(v[:]) }
-func (s *Service) Begin(ctx context.Context, owner, client string, consent bool) (string, error) {
-	if client != "web" && client != "android" {
+func (s *Service) Begin(ctx context.Context, owner, client string, consent, writeAccess bool) (string, error) {
+	if (client != "web" && client != "android") || (writeAccess && !s.Config.WriteConsentEnabled) {
 		return "", ErrInvalid
 	}
 	ticket, e := random()
@@ -42,7 +42,7 @@ func (s *Service) Begin(ctx context.Context, owner, client string, consent bool)
 	if e != nil {
 		return "", e
 	}
-	if e = s.Repo.Begin(ctx, owner, Hash(ticket), encrypted, client, consent); e != nil {
+	if e = s.Repo.Begin(ctx, owner, Hash(ticket), encrypted, client, consent, writeAccess); e != nil {
 		return "", e
 	}
 	return s.Config.Origin() + "/api/v1/calendar-authorize/start?ticket=" + url.QueryEscape(ticket), nil
@@ -63,12 +63,15 @@ func (s *Service) Start(ctx context.Context, ticket string) (authorize, cookie s
 	if e != nil {
 		return "", "", e
 	}
+	if a.WriteAccess && !s.Config.WriteConsentEnabled {
+		return "", "", ErrInvalid
+	}
 	verifier, e := s.Config.Open(a.Owner, "authorization", a.Verifier)
 	if e != nil {
 		return "", "", e
 	}
 	challenge := sha256.Sum256(verifier)
-	return s.Provider.AuthorizeURL(state, base64.RawURLEncoding.EncodeToString(challenge[:]), a.Consent), browser, nil
+	return s.Provider.AuthorizeURL(state, base64.RawURLEncoding.EncodeToString(challenge[:]), a.Consent, a.WriteAccess), browser, nil
 }
 func (s *Service) Callback(ctx context.Context, state, browser, code, providerError string) (string, error) {
 	if len(state) != 43 || len(browser) != 43 {
@@ -81,6 +84,9 @@ func (s *Service) Callback(ctx context.Context, state, browser, code, providerEr
 	if providerError != "" || code == "" || len(code) > 4096 {
 		return "", ErrInvalid
 	}
+	if a.WriteAccess && !s.Config.WriteConsentEnabled {
+		return "", ErrInvalid
+	}
 	verifier, e := s.Config.Open(a.Owner, "authorization", a.Verifier)
 	if e != nil {
 		return "", e
@@ -89,9 +95,10 @@ func (s *Service) Callback(ctx context.Context, state, browser, code, providerEr
 	if e != nil {
 		return "", e
 	}
-	if !hasScopes(t.Scope) || t.Access == "" || t.Refresh == "" {
+	if !hasScopes(t.Scope) || t.Access == "" || t.Refresh == "" || (a.WriteAccess && !hasWriteScope(t.Scope)) {
 		return "", ErrReconnect
 	}
+	t.WriteAuthorized = a.WriteAccess
 	id, e := random()
 	if e != nil {
 		return "", e
@@ -144,6 +151,7 @@ func (s *Service) refresh(ctx context.Context, c Connection, t Token) (Token, er
 	if !hasScopes(next.Scope) {
 		return Token{}, ErrReconnect
 	}
+	next.WriteAuthorized = t.WriteAuthorized && hasWriteScope(next.Scope)
 	b, e := json.Marshal(next)
 	if e != nil {
 		return Token{}, e

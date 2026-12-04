@@ -23,10 +23,13 @@ type calendarProvider struct {
 	verifier, challenge string
 	reads               int
 	revokeFail          bool
+	writeRequested      bool
+	grantWrite          bool
 }
 
-func (p *calendarProvider) AuthorizeURL(state, challenge string, consent bool) string {
+func (p *calendarProvider) AuthorizeURL(state, challenge string, consent, writeAccess bool) string {
 	p.challenge = challenge
+	p.writeRequested = writeAccess
 	return "https://accounts.google.com/consent?state=" + state
 }
 func (p *calendarProvider) Exchange(_ context.Context, code, verifier string) (cal.Token, error) {
@@ -34,7 +37,11 @@ func (p *calendarProvider) Exchange(_ context.Context, code, verifier string) (c
 	if code != "valid-code" {
 		return cal.Token{}, cal.ErrReconnect
 	}
-	return cal.Token{Access: "private-access", Refresh: "private-refresh", Scope: cal.ListScope + " " + cal.EventsScope, Expiry: time.Now().Add(time.Hour)}, nil
+	scope := cal.EventsScope
+	if p.grantWrite {
+		scope = cal.EventsWriteScope
+	}
+	return cal.Token{Access: "private-access", Refresh: "private-refresh", Scope: cal.ListScope + " " + scope, Expiry: time.Now().Add(time.Hour)}, nil
 }
 func (p *calendarProvider) Refresh(_ context.Context, t cal.Token) (cal.Token, error) { return t, nil }
 func (p *calendarProvider) Revoke(context.Context, cal.Token) error {
@@ -50,7 +57,7 @@ func (p *calendarProvider) Calendars(context.Context, cal.Token, string) ([]cal.
 func (p *calendarProvider) Events(context.Context, cal.Token, string, time.Time, time.Time, string) ([]cal.Event, string, error) {
 	return []cal.Event{{ID: "google-event", Title: "جلسه", Start: cal.Moment{Date: "2026-10-25"}, End: cal.Moment{Date: "2026-10-27"}}}, "", nil
 }
-func newCalendarAPI(t *testing.T) (*dbAPI, *calendarProvider) {
+func newCalendarAPI(t *testing.T, writeConsentEnabled bool) (*dbAPI, *calendarProvider) {
 	t.Helper()
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {
@@ -70,7 +77,7 @@ func newCalendarAPI(t *testing.T) (*dbAPI, *calendarProvider) {
 	}
 	data := store.New(pool)
 	provider := &calendarProvider{}
-	config := cal.Config{ClientID: "client", ClientSecret: "secret", CallbackURL: "https://api.example/api/v1/calendar-connections/google/callback", WebReturnURL: "https://app.example/", AndroidReturnURL: "https://app.example/calendar-return", KeyID: "one", Keys: map[string][]byte{"one": make([]byte, 32)}}
+	config := cal.Config{WriteConsentEnabled: writeConsentEnabled, ClientID: "client", ClientSecret: "secret", CallbackURL: "https://api.example/api/v1/calendar-connections/google/callback", WebReturnURL: "https://app.example/", AndroidReturnURL: "https://app.example/calendar-return", KeyID: "one", Keys: map[string][]byte{"one": make([]byte, 32)}}
 	return &dbAPI{t: t, handler: NewHandler(Config{Store: data, AuthSecret: []byte("test-secret"), Calendar: &cal.Service{Repo: data, Provider: provider, Config: config}})}, provider
 }
 func TestCalendarDisabledIsAuthenticatedAndExplicit(t *testing.T) {
@@ -88,10 +95,10 @@ func TestCalendarDisabledIsAuthenticatedAndExplicit(t *testing.T) {
 	}
 }
 func TestCalendarBrokerAPIReadonlyPrivacyReplayAndRevocation(t *testing.T) {
-	api, provider := newCalendarAPI(t)
+	api, provider := newCalendarAPI(t, false)
 	alice := api.register("calendar-alice@example.com")
 	bob := api.register("calendar-bob@example.com")
-	for _, body := range []any{map[string]any{"client": "evil", "return_url": "https://evil"}, map[string]any{"client": "web", "owner_id": "bob"}} {
+	for _, body := range []any{map[string]any{"client": "evil", "return_url": "https://evil"}, map[string]any{"client": "web", "owner_id": "bob"}, map[string]any{"client": "web", "write_access": true}} {
 		if code := api.do("POST", "/api/v1/calendar-connections/google/authorize", alice, body, nil); code != 400 {
 			t.Fatal("validation", code)
 		}
@@ -202,5 +209,54 @@ func TestCalendarBrokerAPIReadonlyPrivacyReplayAndRevocation(t *testing.T) {
 	}
 	if code := api.do("GET", window, alice, nil, nil); code != 404 {
 		t.Fatal("local disconnect", code)
+	}
+}
+
+func TestCalendarWriteConsentRequiresExplicitProviderGrant(t *testing.T) {
+	api, provider := newCalendarAPI(t, true)
+	user := api.register("calendar-write-consent@example.com")
+	const authorizePath = "/api/v1/calendar-connections/google/authorize"
+	const connectionsPath = "/api/v1/calendar-connections"
+
+	runOAuth := func(writeRequested, grantWrite bool) int {
+		t.Helper()
+		provider.grantWrite = grantWrite
+		var prepared struct {
+			StartURL string `json:"start_url"`
+		}
+		if code := api.do("POST", authorizePath, user, map[string]any{"client": "web", "write_access": writeRequested}, &prepared); code != 200 {
+			t.Fatal("begin authorization", code)
+		}
+		start := httptest.NewRecorder()
+		api.handler.ServeHTTP(start, httptest.NewRequest("GET", prepared.StartURL, nil))
+		if start.Code != 303 || provider.writeRequested != writeRequested {
+			t.Fatal("start authorization", start.Code, provider.writeRequested)
+		}
+		location, err := url.Parse(start.Header().Get("Location"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		callback := httptest.NewRequest("GET", connectionsPath+"/google/callback?state="+location.Query().Get("state")+"&code=valid-code", nil)
+		callback.AddCookie(start.Result().Cookies()[0])
+		complete := httptest.NewRecorder()
+		api.handler.ServeHTTP(complete, callback)
+		return complete.Code
+	}
+
+	if code := runOAuth(false, false); code != 303 {
+		t.Fatal("read-only authorization", code)
+	}
+	var before, after struct{ Connections []cal.Connection }
+	if code := api.do("GET", connectionsPath, user, nil, &before); code != 200 || len(before.Connections) != 1 {
+		t.Fatal("initial connection", code, before)
+	}
+	if code := runOAuth(true, false); code != 409 {
+		t.Fatal("missing write scope", code)
+	}
+	if code := api.do("GET", connectionsPath, user, nil, &after); code != 200 || len(after.Connections) != 1 || after.Connections[0].ID != before.Connections[0].ID {
+		t.Fatal("partial consent replaced the original connection", code, after)
+	}
+	if code := runOAuth(true, true); code != 303 {
+		t.Fatal("write authorization", code)
 	}
 }

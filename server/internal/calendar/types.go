@@ -1,4 +1,4 @@
-// Package calendar brokers private, read-only calendar provider connections.
+// Package calendar brokers private calendar provider connections.
 package calendar
 
 import (
@@ -19,18 +19,22 @@ var (
 const ListScope = "https://www.googleapis.com/auth/calendar.calendarlist.readonly"
 const EventsScope = "https://www.googleapis.com/auth/calendar.events.readonly"
 
+const EventsWriteScope = "https://www.googleapis.com/auth/calendar.events"
+
 type Token struct {
-	Access  string    `json:"access_token"`
-	Refresh string    `json:"refresh_token"`
-	Expiry  time.Time `json:"expiry"`
-	Scope   string    `json:"scope"`
+	Access          string    `json:"access_token"`
+	Refresh         string    `json:"refresh_token"`
+	Expiry          time.Time `json:"expiry"`
+	Scope           string    `json:"scope"`
+	WriteAuthorized bool      `json:"write_authorized,omitempty"`
 }
 type Attempt struct {
-	Owner    string
-	Client   string
-	Epoch    int64
-	Verifier []byte
-	Consent  bool
+	Owner       string
+	Client      string
+	Epoch       int64
+	Verifier    []byte
+	Consent     bool
+	WriteAccess bool
 }
 type Connection struct {
 	ID          string `json:"id"`
@@ -62,7 +66,7 @@ type Event struct {
 	ReadOnly   bool   `json:"read_only"`
 }
 type Provider interface {
-	AuthorizeURL(state, challenge string, consent bool) string
+	AuthorizeURL(state, challenge string, consent, writeAccess bool) string
 	Exchange(context.Context, string, string) (Token, error)
 	Refresh(context.Context, Token) (Token, error)
 	Revoke(context.Context, Token) error
@@ -73,7 +77,7 @@ type Provider interface {
 // Repository implementations must enforce owner isolation and compare versions
 // on every write. OAuth attempts are single-use and expire server-side.
 type Repository interface {
-	Begin(context.Context, string, string, []byte, string, bool) error
+	Begin(context.Context, string, string, []byte, string, bool, bool) error
 	Start(context.Context, string, string, string) (Attempt, error)
 	Consume(context.Context, string, string) (Attempt, error)
 	Save(context.Context, string, int64, string, []byte) (Connection, error)

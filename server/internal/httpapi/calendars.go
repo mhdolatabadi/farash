@@ -58,13 +58,14 @@ func calendarRoutes(mux *http.ServeMux, auth *authHandler, s *cal.Service) {
 			return
 		}
 		in, ok := decodeTaskRequest[struct {
-			Client  string `json:"client"`
-			Consent bool   `json:"consent"`
+			Client      string `json:"client"`
+			Consent     bool   `json:"consent"`
+			WriteAccess bool   `json:"write_access"`
 		}](w, r)
 		if !ok {
 			return
 		}
-		start, e := s.Begin(r.Context(), u.ID, in.Client, in.Consent)
+		start, e := s.Begin(r.Context(), u.ID, in.Client, in.Consent, in.WriteAccess)
 		if e != nil {
 			calendarError(w, e)
 			return
