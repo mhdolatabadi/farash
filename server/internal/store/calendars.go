@@ -220,3 +220,33 @@ func (s *Store) Disconnect(ctx context.Context, owner, id string) (cal.Connectio
 	}
 	return c, tx.Commit(ctx)
 }
+
+func (s *Store) StageGoogleCompletion(ctx context.Context, owner, hash string, epoch int64, id string, credentials []byte) error {
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `SELECT id FROM users WHERE id=$1 FOR UPDATE`, owner); err != nil {
+			return err
+		}
+		var currentEpoch int64
+		if err := tx.QueryRow(ctx, `SELECT epoch FROM calendar_owner_epochs WHERE owner_id=$1`, owner).Scan(&currentEpoch); err != nil {
+			return calendarErr(err)
+		}
+		if currentEpoch != epoch {
+			return cal.ErrConflict
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM google_calendar_completions WHERE owner_id=$1`, owner); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `INSERT INTO google_calendar_completions(code_hash,owner_id,epoch,connection_id,credentials) VALUES($1,$2,$3,$4,$5)`, hash, owner, epoch, id, credentials)
+		return err
+	})
+}
+
+func (s *Store) ConsumeGoogleCompletion(ctx context.Context, owner, hash string) (int64, string, []byte, error) {
+	var epoch int64
+	var id string
+	var credentials []byte
+	err := s.pool.QueryRow(ctx, `DELETE FROM google_calendar_completions
+		WHERE owner_id=$1 AND code_hash=$2 AND expires_at>now() RETURNING epoch,connection_id,credentials`,
+		owner, hash).Scan(&epoch, &id, &credentials)
+	return epoch, id, credentials, calendarErr(err)
+}

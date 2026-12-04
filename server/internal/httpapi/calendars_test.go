@@ -140,8 +140,20 @@ func TestCalendarBrokerAPIReadonlyPrivacyReplayAndRevocation(t *testing.T) {
 	request.AddCookie(cookie)
 	complete := httptest.NewRecorder()
 	api.handler.ServeHTTP(complete, request)
-	if complete.Code != 303 || complete.Header().Get("Location") != "https://app.example/" {
+	if complete.Code != 200 {
 		t.Fatal(complete.Code, complete.Body.String())
+	}
+	code := calendarCompletionCode(t, complete)
+	completionPath := "/api/v1/calendar-connections/google/complete"
+	payload := map[string]string{"completion_code": code}
+	if status := api.do("POST", completionPath, bob, payload, nil); status != 404 {
+		t.Fatal("foreign completion", status)
+	}
+	if status := api.do("POST", completionPath, alice, payload, nil); status != 200 {
+		t.Fatal("complete", status)
+	}
+	if status := api.do("POST", completionPath, alice, payload, nil); status != 404 {
+		t.Fatal("replayed completion", status)
 	}
 	challengeBytes := sha256.Sum256([]byte(provider.verifier))
 	if provider.challenge != base64.RawURLEncoding.EncodeToString(challengeBytes[:]) {
@@ -212,6 +224,16 @@ func TestCalendarBrokerAPIReadonlyPrivacyReplayAndRevocation(t *testing.T) {
 	}
 }
 
+func calendarCompletionCode(t *testing.T, response *httptest.ResponseRecorder) string {
+	t.Helper()
+	_, tail, ok := strings.Cut(response.Body.String(), "id=\"completion-code\">")
+	code, _, closed := strings.Cut(tail, "</code>")
+	if !ok || !closed || len(code) != 43 {
+		t.Fatal("missing completion code")
+	}
+	return code
+}
+
 func TestCalendarWriteConsentRequiresExplicitProviderGrant(t *testing.T) {
 	api, provider := newCalendarAPI(t, true)
 	user := api.register("calendar-write-consent@example.com")
@@ -240,10 +262,14 @@ func TestCalendarWriteConsentRequiresExplicitProviderGrant(t *testing.T) {
 		callback.AddCookie(start.Result().Cookies()[0])
 		complete := httptest.NewRecorder()
 		api.handler.ServeHTTP(complete, callback)
-		return complete.Code
+		if complete.Code != 200 {
+			return complete.Code
+		}
+		return api.do("POST", connectionsPath+"/google/complete", user,
+			map[string]string{"completion_code": calendarCompletionCode(t, complete)}, nil)
 	}
 
-	if code := runOAuth(false, false); code != 303 {
+	if code := runOAuth(false, false); code != 200 {
 		t.Fatal("read-only authorization", code)
 	}
 	var before, after struct{ Connections []cal.Connection }
@@ -256,7 +282,7 @@ func TestCalendarWriteConsentRequiresExplicitProviderGrant(t *testing.T) {
 	if code := api.do("GET", connectionsPath, user, nil, &after); code != 200 || len(after.Connections) != 1 || after.Connections[0].ID != before.Connections[0].ID {
 		t.Fatal("partial consent replaced the original connection", code, after)
 	}
-	if code := runOAuth(true, true); code != 303 {
+	if code := runOAuth(true, true); code != 200 {
 		t.Fatal("write authorization", code)
 	}
 }

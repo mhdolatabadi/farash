@@ -193,10 +193,14 @@ class _CalendarConnectionsViewState extends State<CalendarConnectionsView>
                       'اتصال Google هنوز روی این سرور فعال نشده است. مدیر سرور باید تنظیمات اتصال را تکمیل کند.',
                     ),
                   if (controller.configured &&
-                      (connection == null || connection.needsReconnect)) ...[
+                      (connection == null ||
+                          connection.needsReconnect ||
+                          controller.writeUpgrade)) ...[
                     Text(
                       connection == null
                           ? 'حساب Google متصل نیست.'
+                          : controller.writeUpgrade
+                          ? 'درخواست دسترسی نوشتن به تقویم Google'
                           : 'دسترسی Google نیاز به تأیید دوباره دارد.',
                     ),
                     const SizedBox(height: 12),
@@ -208,6 +212,7 @@ class _CalendarConnectionsViewState extends State<CalendarConnectionsView>
                               ? null
                               : () => controller.prepareAuthorization(
                                   kIsWeb ? 'web' : 'android',
+                                  writeAccess: controller.writeUpgrade,
                                 ),
                           icon: const Icon(Icons.link),
                           label: Text(
@@ -233,7 +238,9 @@ class _CalendarConnectionsViewState extends State<CalendarConnectionsView>
                     ],
                   ],
                   if (controller.configured &&
-                      (connection == null || connection.needsReconnect)) ...[
+                      (connection == null ||
+                          connection.needsReconnect ||
+                          controller.writeUpgrade)) ...[
                     const SizedBox(height: 20),
                     const Text(
                       'در پایان تأیید مرورگر، یک کد موقت نمایش داده می‌شود. آن را فقط در همین حساب منوال وارد کنید. کد پس از ۱۰ دقیقه منقضی می‌شود.',
@@ -279,6 +286,20 @@ class _CalendarConnectionsViewState extends State<CalendarConnectionsView>
                           const Expanded(child: Text('حساب Google متصل است.')),
                         ],
                       ),
+                      if (controller.writeConsentEnabled &&
+                          !controller.writeUpgrade)
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: OutlinedButton(
+                            onPressed: busy
+                                ? null
+                                : () => controller.prepareAuthorization(
+                                    kIsWeb ? 'web' : 'android',
+                                    writeAccess: true,
+                                  ),
+                            child: const Text('اجازهٔ همگام‌سازی دوطرفه'),
+                          ),
+                        ),
                       const SizedBox(height: 20),
                       Text(
                         'تقویم‌های قابل نمایش',

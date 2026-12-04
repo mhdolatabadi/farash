@@ -111,14 +111,45 @@ func (s *Service) Callback(ctx context.Context, state, browser, code, providerEr
 	if e != nil {
 		return "", e
 	}
-	if _, e = s.Repo.Save(ctx, a.Owner, a.Epoch, id, encrypted); e != nil {
+	completions, ok := s.Repo.(completionRepository)
+	if !ok {
+		return "", ErrProvider
+	}
+	completion, e := random()
+	if e != nil {
 		return "", e
 	}
-	if a.Client == "android" {
-		return s.Config.AndroidReturnURL, nil
+	if e = completions.StageGoogleCompletion(ctx, a.Owner, Hash(completion), a.Epoch, id, encrypted); e != nil {
+		return "", e
 	}
-	return s.Config.WebReturnURL, nil
+	return completion, nil
 }
+
+type completionRepository interface {
+	StageGoogleCompletion(context.Context, string, string, int64, string, []byte) error
+	ConsumeGoogleCompletion(context.Context, string, string) (int64, string, []byte, error)
+}
+
+func (s *Service) Complete(ctx context.Context, owner, code string) (Connection, error) {
+	completions, ok := s.Repo.(completionRepository)
+	if !ok || len(code) != 43 {
+		return Connection{}, ErrInvalid
+	}
+	epoch, id, credentials, err := completions.ConsumeGoogleCompletion(ctx, owner, Hash(code))
+	if err != nil {
+		return Connection{}, err
+	}
+	connection := Connection{Owner: owner, ID: id, Credentials: credentials}
+	token, err := s.token(connection)
+	if err != nil {
+		return Connection{}, err
+	}
+	if token.WriteAuthorized && !s.Config.WriteConsentEnabled {
+		return Connection{}, ErrWriteConsent
+	}
+	return s.Repo.Save(ctx, owner, epoch, id, credentials)
+}
+
 func (s *Service) lock(id string) func() {
 	h := fnv.New32a()
 	_, _ = h.Write([]byte(id))

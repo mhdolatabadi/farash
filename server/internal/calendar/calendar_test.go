@@ -131,3 +131,26 @@ func TestGoogleWriteAuthorizationRequestsExplicitConsent(t *testing.T) {
 		t.Fatal("write authorization must require explicit consent with PKCE")
 	}
 }
+
+func TestGoogleSyncPatchRequiresConsentAndUsesETag(t *testing.T) {
+	g := Google{Config: testConfig()}
+	calls := 0
+	g.HTTP = &http.Client{Transport: transport(func(r *http.Request) (*http.Response, error) {
+		calls++
+		if r.Method != http.MethodPatch || r.URL.Host != "www.googleapis.com" ||
+			r.Header.Get("If-Match") != `"old"` || r.URL.Query().Get("sendUpdates") != "none" {
+			t.Fatal("patch is missing the conditional write contract")
+		}
+		return response(http.StatusPreconditionFailed, "{}"), nil
+	})}
+	ctx := context.Background()
+	fields := SyncFields{Title: "جلسه", TimeZone: "UTC", Start: time.Now(), End: time.Now().Add(time.Hour)}
+	grant := Token{Scope: ListScope + " " + EventsWriteScope}
+	if _, err := g.PatchSyncEvent(ctx, grant, "calendar", "event", `"old"`, fields); err != ErrWriteConsent || calls != 0 {
+		t.Fatal("write permission was not explicitly granted", err, calls)
+	}
+	grant.WriteAuthorized = true
+	if _, err := g.PatchSyncEvent(ctx, grant, "calendar", "event", `"old"`, fields); err != ErrSyncConflict || calls != 1 {
+		t.Fatal("provider version conflict", err, calls)
+	}
+}
