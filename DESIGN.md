@@ -28,12 +28,14 @@ Text uses bundled Vazirmatn, Persian-first RTL, and wraps or truncates safely.
 
 Current light: ground `#F1EDE9`, surface `#F2EEEB`, well `#EAE5E0`, ink
 `#34332F`, muted `#6C6962`, primary `#5A564E`, light `#FFFDFA`, shade `#D2CCC6`.
-Current dark: ground `#272724`, surface `#2D2D29`, well `#242520`, ink
-`#EEECE5`, muted `#B4B1A8`, primary `#DDD8CB`, light `#3B3C35`, shade `#191A17`.
+Current dark: ground `#2B2C2D`, surface `#313233`, well `#262728`, ink
+`#F0F0EE`, muted `#BDBFBE`, primary `#DCDDDC`, light `#424344`, shade `#202122`.
+The neutral gray surfaces use soft shadows and restrained highlights.
 Errors and task priorities retain distinct accessible semantic colors.
 
-Gray/gold, burgundy/gold and navy/neon-green are future palette proposals. Their
-reserved tokens do not add an appearance setting or alter the current palette.
+Appearance settings offer pomegranate/gold, navy/lime and graphite/gold
+alongside the original palette. Palette and brightness are separate device
+preferences. Light variants use deeper gold and green accents for contrast.
 
 ## Desktop composition
 

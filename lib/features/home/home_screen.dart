@@ -719,14 +719,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         constraints: const BoxConstraints(minHeight: 65),
         child: Row(
           children: [
-            if (_section == 0) ...[
-              _desktopRoundButton(
-                tooltip: 'کار جدید',
-                icon: Icons.add_rounded,
-                onPressed: _quickAdd,
-              ),
-              const SizedBox(width: Space.md),
-            ],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -753,7 +745,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ),
             ),
             const SizedBox(width: 16),
-            if (_section == 1)
+            if (_section == 0 || _section == 1)
               _desktopRoundButton(
                 tooltip: 'کار جدید',
                 icon: Icons.add_rounded,
@@ -1877,7 +1869,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ),
                 drawer: Drawer(
                   backgroundColor: Soft.ground(context),
-                  child: _sidebar(),
+                  child: DecoratedBox(
+                    decoration: Soft.workspaceGround(context),
+                    child: _sidebar(),
+                  ),
                 ),
                 bottomNavigationBar: composer == null
                     ? _approvedNav()
@@ -1923,21 +1918,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           child: const Icon(Icons.add_rounded),
                         ),
                       ),
-                body: Column(
-                  children: [
-                    if (_tracker != null)
-                      ActiveTimeBar(
-                        tracker: _tracker,
-                        onOpen: () => _switchSection(3),
+                body: DecoratedBox(
+                  decoration: Soft.workspaceGround(context),
+                  child: Column(
+                    children: [
+                      if (_tracker != null)
+                        ActiveTimeBar(
+                          tracker: _tracker,
+                          onOpen: () => _switchSection(3),
+                        ),
+                      if (_tracker != null) TrackerMessage(tracker: _tracker),
+                      Expanded(
+                        child: KeyedSubtree(
+                          key: const ValueKey('workspace-content'),
+                          child: page,
+                        ),
                       ),
-                    if (_tracker != null) TrackerMessage(tracker: _tracker),
-                    Expanded(
-                      child: KeyedSubtree(
-                        key: const ValueKey('workspace-content'),
-                        child: page,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               );
             }
@@ -1948,66 +1946,73 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 backgroundColor: Soft.ground(context),
                 child: ListenableBuilder(
                   listenable: _focus,
-                  builder: (context, _) => _sidebar(),
+                  builder: (context, _) => DecoratedBox(
+                    decoration: Soft.workspaceGround(context),
+                    child: _sidebar(),
+                  ),
                 ),
               ),
-              body: SafeArea(
-                child: Row(
-                  children: [
-                    _desktopSidebar(constraints.maxWidth < 1100 ? 176 : 208),
-                    Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          constraints.maxWidth >= 1400 ? 44 : 32,
-                          26,
-                          constraints.maxWidth >= 1400 ? 44 : 32,
-                          32,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Expanded(
-                              child: Center(
-                                child: ConstrainedBox(
-                                  constraints: const BoxConstraints(
-                                    maxWidth: 1160,
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      _desktopTopbar(),
-                                      const SizedBox(height: Space.lg),
-                                      _desktopToolbar(),
-                                      if (_tracker != null)
-                                        ActiveTimeBar(
-                                          tracker: _tracker,
-                                          onOpen: () => _switchSection(3),
-                                        ),
-                                      if (_tracker != null)
-                                        TrackerMessage(tracker: _tracker),
-                                      if (_habitCaptureVisible && _section == 4)
-                                        _habitCapture(),
-                                      if (_captureVisible && _section == 1)
-                                        _captureBar(),
-                                      Expanded(
-                                        child: KeyedSubtree(
-                                          key: const ValueKey(
-                                            'workspace-content',
+              body: DecoratedBox(
+                decoration: Soft.workspaceGround(context),
+                child: SafeArea(
+                  child: Row(
+                    children: [
+                      _desktopSidebar(constraints.maxWidth < 1100 ? 176 : 208),
+                      Expanded(
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            constraints.maxWidth >= 1400 ? 44 : 32,
+                            26,
+                            constraints.maxWidth >= 1400 ? 44 : 32,
+                            32,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(
+                                child: Center(
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 1160,
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        _desktopTopbar(),
+                                        const SizedBox(height: Space.lg),
+                                        _desktopToolbar(),
+                                        if (_tracker != null)
+                                          ActiveTimeBar(
+                                            tracker: _tracker,
+                                            onOpen: () => _switchSection(3),
                                           ),
-                                          child: page,
+                                        if (_tracker != null)
+                                          TrackerMessage(tracker: _tracker),
+                                        if (_habitCaptureVisible &&
+                                            _section == 4)
+                                          _habitCapture(),
+                                        if (_captureVisible && _section == 1)
+                                          _captureBar(),
+                                        Expanded(
+                                          child: KeyedSubtree(
+                                            key: const ValueKey(
+                                              'workspace-content',
+                                            ),
+                                            child: page,
+                                          ),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             );

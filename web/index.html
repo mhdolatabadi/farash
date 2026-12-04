@@ -14,7 +14,7 @@
       var dark = mode === 'dark' ||
         (mode !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
       document.documentElement.dataset.startupTheme = dark ? 'dark' : 'light';
-      document.getElementById('startup-theme-color').content = dark ? '#272724' : '#F1EDE9';
+      document.getElementById('startup-theme-color').content = dark ? '#2B2C2D' : '#F1EDE9';
     })();
   </script>
   <meta name="mobile-web-app-capable" content="yes">
@@ -31,8 +31,8 @@
       --startup-muted: #6C6962; --startup-accent: #5A564E; --startup-track: #D1CBC3;
     }
     :root[data-startup-theme="dark"] {
-      --startup-ground: #272724; --startup-ink: #EEECE5;
-      --startup-muted: #B4B1A8; --startup-accent: #DDD8CB; --startup-track: #515148;
+      --startup-ground: #2B2C2D; --startup-ink: #F0F0EE;
+      --startup-muted: #BDBFBE; --startup-accent: #DCDDDC; --startup-track: #535657;
     }
     html, body { margin: 0; height: 100%; background: var(--startup-ground); }
     #splash {

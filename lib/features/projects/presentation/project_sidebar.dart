@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:menval/app/press_depth.dart';
 import 'package:menval/app/soft.dart';
 import 'package:menval/app/spacing.dart';
 import 'package:menval/core/text/persian_digits.dart';
@@ -79,24 +80,9 @@ class ProjectSidebar extends StatelessWidget {
       builder: (context, open, toggle) => ListenableBuilder(
         listenable: Listenable.merge([controller, ?filters]),
         builder: (context, _) {
-          final theme = Theme.of(context);
           final inbox = controller.inbox;
           final favorites = controller.favorites;
           final tree = controller.tree;
-          Widget hint(String text) => Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(
-              Space.md,
-              Space.xs,
-              Space.md,
-              Space.sm,
-            ),
-            child: Text(
-              text,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          );
           final tools = this.tools ?? const <Widget>[];
           final account = this.account;
           return SidebarTheme(
@@ -176,12 +162,6 @@ class ProjectSidebar extends StatelessWidget {
                                     ),
                                   ],
                                 ),
-                                if (open('projects') &&
-                                    tree.isEmpty &&
-                                    controller.projects.isNotEmpty)
-                                  hint(
-                                    'کارها را در پروژه‌ها دسته‌بندی کنید؛ مثلاً «کار» یا «خانه».',
-                                  ),
                                 if (open('projects'))
                                   for (final node in tree)
                                     _ProjectTile(
@@ -208,10 +188,6 @@ class ProjectSidebar extends StatelessWidget {
                                             ),
                                         ],
                                       ),
-                                      if (open('filters') && saved.isEmpty)
-                                        hint(
-                                          'نماهای خودتان را بسازید؛ مثلاً «امروز و اولویت ۱».',
-                                        ),
                                       if (open('filters'))
                                         for (final filter in saved)
                                           SidebarRow(
@@ -257,10 +233,6 @@ class ProjectSidebar extends StatelessWidget {
                                       ),
                                     ],
                                   ),
-                                  if (open('labels') && labels.labels.isEmpty)
-                                    hint(
-                                      'کارهای مرتبط را از پروژه‌های مختلف با برچسبی مثل «@تلفن» کنار هم ببینید.',
-                                    ),
                                   if (open('labels'))
                                     for (final label in labels.labels)
                                       _LabelTile(
@@ -390,13 +362,7 @@ class SidebarRow extends StatelessWidget {
     if (!selected) return row;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 1),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(radius),
-        ),
-        child: row,
-      ),
+      child: SoftWell(radius: radius, padding: EdgeInsets.zero, child: row),
     );
   }
 }
@@ -442,15 +408,16 @@ class _SectionAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
-      tooltip: tooltip,
-      iconSize: 16,
-      visualDensity: VisualDensity.compact,
-      constraints: const BoxConstraints.tightFor(width: 32, height: 32),
-      padding: EdgeInsets.zero,
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
-      icon: Icon(icon),
-      onPressed: onPressed,
+    return PressDepth(
+      shadows: true,
+      child: IconButton(
+        tooltip: tooltip,
+        iconSize: 18,
+        constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+        padding: EdgeInsets.zero,
+        icon: Icon(icon),
+        onPressed: onPressed,
+      ),
     );
   }
 }
