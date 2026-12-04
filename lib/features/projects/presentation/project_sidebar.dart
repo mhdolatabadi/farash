@@ -587,8 +587,8 @@ class _SectionTitle extends StatelessWidget {
         Space.xs,
         Space.xs,
       ),
-      child: SizedBox(
-        height: 32,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: actions.isEmpty ? 32 : 48),
         child: Row(
           children: [
             Expanded(
@@ -597,7 +597,10 @@ class _SectionTitle extends StatelessWidget {
                 child: _foldable(context, theme),
               ),
             ),
-            ...actions,
+            for (final (index, action) in actions.indexed) ...[
+              SizedBox(width: index == 0 ? Space.sm : Space.xs),
+              action,
+            ],
           ],
         ),
       ),
