@@ -15,7 +15,7 @@ import 'package:menval/features/projects/presentation/project_messages.dart';
 import 'package:menval/features/tasks/presentation/due_tasks_view.dart';
 
 /// The navigation list: Inbox, the views across projects, favourites,
-/// the project tree and labels, with the progress and the account pinned
+/// the project tree and labels, with the account pinned
 /// under it. Used as the phone drawer and the wide-screen sidebar, on the
 /// soft ground: compact rows in labelled groups, the open row standing up
 /// as a raised pill and everything else flat.
@@ -28,7 +28,6 @@ class ProjectSidebar extends StatelessWidget {
     required this.onOpenArchived,
     required this.header,
     this.tools,
-    this.footer,
     this.account,
     this.selectedView,
     this.onSelectView,
@@ -51,9 +50,6 @@ class ProjectSidebar extends StatelessWidget {
 
   /// Destinations that are not lists, such as Focus, under the views.
   final List<Widget>? tools;
-
-  /// Pinned under the list, as the progress summary.
-  final Widget? footer;
 
   /// The account row, pinned at the very bottom.
   final Widget? account;
@@ -102,7 +98,6 @@ class ProjectSidebar extends StatelessWidget {
             ),
           );
           final tools = this.tools ?? const <Widget>[];
-          final footer = this.footer;
           final account = this.account;
           return SidebarTheme(
             child: SafeArea(
@@ -286,7 +281,7 @@ class ProjectSidebar extends StatelessWidget {
                               .toList(),
                     ),
                   ),
-                  if (footer != null || account != null)
+                  if (account != null)
                     DecoratedBox(
                       decoration: BoxDecoration(
                         border: Border(top: Soft.hairline(context)),
@@ -298,10 +293,7 @@ class ProjectSidebar extends StatelessWidget {
                           Space.md,
                           Space.sm,
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [?footer, ?account],
-                        ),
+                        child: account,
                       ),
                     ),
                 ],

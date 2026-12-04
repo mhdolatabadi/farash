@@ -61,7 +61,6 @@ class DueTasksView extends StatefulWidget {
     this.labels,
     this.sectionsApi,
     this.now,
-    this.doneToday,
     this.focus,
     this.onOpenFocus,
     this.habits,
@@ -91,10 +90,6 @@ class DueTasksView extends StatefulWidget {
 
   /// The clock, for tests.
   final DateTime Function()? now;
-
-  /// How many tasks the server counts as completed today, for the bento's
-  /// progress; null hides the progress.
-  final Future<int?> Function()? doneToday;
 
   /// The focus timer and today's habits, shown as tiles above «امروز».
   final FocusController? focus;
@@ -170,7 +165,6 @@ class _DueTasksViewState extends State<DueTasksView> {
     );
   }
 
-  int? _doneToday;
   Object? _error;
   int _loadGeneration = 0;
   String? _activeToken;
@@ -224,7 +218,6 @@ class _DueTasksViewState extends State<DueTasksView> {
       if (mounted) {
         setState(() {
           _tasks = const [];
-          _doneToday = null;
           _loading = false;
           _error = const ApiException('برای دیدن کارها دوباره وارد شوید.');
         });
@@ -238,7 +231,6 @@ class _DueTasksViewState extends State<DueTasksView> {
       _error = null;
       if (accountChanged) {
         _tasks = const [];
-        _doneToday = null;
       }
     });
     try {
@@ -272,7 +264,6 @@ class _DueTasksViewState extends State<DueTasksView> {
           widget.token() != token) {
         return;
       }
-      if (_bento) _loadDone(generation, token);
       setState(() {
         _tasks = tasks;
         _loading = false;
@@ -292,22 +283,6 @@ class _DueTasksViewState extends State<DueTasksView> {
 
   /// Today without a label: the bento view.
   bool get _bento => widget.view == DueView.today && widget.label == null;
-
-  /// The progress is a nicety: a failed count only hides it.
-  Future<void> _loadDone(int generation, String token) async {
-    final load = widget.doneToday;
-    if (load == null) return;
-    try {
-      final done = await load();
-      if (mounted && generation == _loadGeneration && widget.token() == token) {
-        setState(() => _doneToday = done);
-      }
-    } catch (_) {
-      if (mounted && generation == _loadGeneration && widget.token() == token) {
-        setState(() => _doneToday = null);
-      }
-    }
-  }
 
   void _snack(String message, {VoidCallback? undo}) {
     final messenger = ScaffoldMessenger.maybeOf(context);
@@ -336,9 +311,6 @@ class _DueTasksViewState extends State<DueTasksView> {
     await widget.api.closeTask(token, task.id);
     if (!mounted) return;
     setState(() => _tasks = [..._tasks]..removeWhere((t) => t.id == task.id));
-    if (_bento && widget.token() != null) {
-      _loadDone(_loadGeneration, widget.token()!);
-    }
     _snack(
       '«${task.title}» انجام شد.',
       undo: () => _run((token) async {
@@ -593,7 +565,6 @@ class _DueTasksViewState extends State<DueTasksView> {
         today: today,
         overdueTasks: overdue,
         todayTasks: due,
-        done: _doneToday,
         focus: widget.focus,
         onOpenFocus: widget.onOpenFocus,
         habits: widget.habits,
