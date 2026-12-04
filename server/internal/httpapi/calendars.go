@@ -111,13 +111,14 @@ func calendarRoutes(mux *http.ServeMux, auth *authHandler, s *cal.Service) {
 		w.Header().Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; base-uri 'none'")
 		fmt.Fprintf(w, `<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>تأیید اتصال Google</title><h1>تأیید اتصال Google</h1><p>این کد موقت را در برنامه وارد کنید.</p><p><code dir="ltr" id="completion-code">%s</code></p></html>`, html.EscapeString(completion))
 	})
+	completionLimits := newRateLimiter(10, time.Minute)
 	mux.HandleFunc("POST /api/v1/calendar-connections/google/complete", func(w http.ResponseWriter, r *http.Request) {
 		u, ok := auth.authenticate(w, r)
 		if !ok {
 			return
 		}
 		w.Header().Set("Cache-Control", "no-store")
-		if !limits.allow(u.ID) {
+		if !completionLimits.allow(u.ID) {
 			writeError(w, 429, "rate_limited")
 			return
 		}
