@@ -20,7 +20,6 @@ class TodayWorkspace extends StatelessWidget {
     required this.overdueTasks,
     required this.rowBuilder,
     required this.onMoveOverdue,
-    this.done,
     this.focus,
     this.onOpenFocus,
     this.habits,
@@ -37,7 +36,6 @@ class TodayWorkspace extends StatelessWidget {
 
   // These parameters are retained for compatibility with existing callers,
   // but deliberately have no place in this minimal view.
-  final int? done;
   final FocusController? focus;
   final VoidCallback? onOpenFocus;
   final HabitsController? habits;
