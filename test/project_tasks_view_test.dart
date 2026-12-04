@@ -268,7 +268,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('task-title')), 'A2');
     expect(find.widgetWithText(TextFormField, 'توضیحات'), findsNothing);
-    await tester.tap(find.byTooltip('اولویت ۲'));
+    await tester.tap(find.byType(PopupMenuButton<TaskPriority>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(TaskPriority.p2.label));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('ذخیره'));
     await tester.pumpAndSettle();
 
