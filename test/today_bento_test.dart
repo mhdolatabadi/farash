@@ -70,6 +70,7 @@ void main() {
   testWidgets('Today shows one task list without categories or dashboard', (
     tester,
   ) async {
+    await pump(tester);
     final workspace = find.byType(TodayWorkspace);
     expect(workspace, findsOneWidget);
     expect(find.text('مرور یادداشت‌ها'), findsOneWidget);
@@ -164,7 +165,6 @@ void main() {
       tester,
     ) async {
       await pump(tester, size: Size(width, 850), textScale: 2, dark: true);
-      await pump(tester);
       expect(find.byType(TodayWorkspace), findsOneWidget);
       expect(find.text('مرور یادداشت‌ها'), findsOneWidget);
       expect(find.text('در صف انجام'), findsNothing);
