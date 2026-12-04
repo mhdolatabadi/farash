@@ -105,7 +105,11 @@ class _TaskCalendarViewState extends State<TaskCalendarView> {
     _savedEvent();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: const Text('رویداد حذف شد.'),
+        content: Text(
+          event.repeatUntil == null
+              ? 'رویداد حذف شد.'
+              : 'همهٔ تکرارهای رویداد حذف شدند.',
+        ),
         action: SnackBarAction(
           label: 'بازگردانی',
           onPressed: () async {
@@ -293,7 +297,6 @@ class _TaskCalendarViewState extends State<TaskCalendarView> {
               key: ValueKey('event-compose-${_editing?.id ?? 'new'}'),
               controller: widget.events!,
               day: _selected,
-              weekStart: _start,
               existing: _editing,
               initialRange: _initialRange,
               onSaved: _savedEvent,
