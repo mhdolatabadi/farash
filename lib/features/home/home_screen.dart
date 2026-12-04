@@ -2146,7 +2146,7 @@ class _AccountRow extends StatelessWidget {
           value: _AccountAction.calendar,
           child: ListTile(
             leading: Icon(Icons.calendar_month_outlined),
-            title: Text('تنظیمات تقویم'),
+            title: Text('نمایش و تقویم'),
           ),
         ),
         if (calendarConnectionsApi != null)
