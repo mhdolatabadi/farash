@@ -431,16 +431,12 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
             }
           },
         );
-        final wide = constraints.maxWidth >= 760;
         final task = _editingTask;
-        final listWidth = task != null && wide
-            ? constraints.maxWidth - _editorWidth - 12
-            : constraints.maxWidth;
         final taskList = ListenableBuilder(
           listenable: _tasks,
           builder: (context, _) => _list(
             context,
-            width: listWidth,
+            width: constraints.maxWidth,
             compact: compact,
             capture: compact && widget.showQuickCapture
                 ? Padding(
@@ -489,18 +485,12 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
           tracker: TrackerScope.of(context),
           onResult: _editorResult,
         );
-        if (!wide) return editor;
-        // A standard side sheet: full height at the end edge, beside the
-        // list rather than over it.
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(child: list),
-            Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(0, 12, 12, 12),
-              child: SizedBox(width: _editorWidth, child: editor),
-            ),
-          ],
+        return Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: editor,
+          ),
         );
       },
     );
@@ -857,7 +847,6 @@ class _ProjectTasksViewState extends State<ProjectTasksView> {
 }
 
 /// The side sheet's width beside the list.
-const _editorWidth = 288.0;
 
 /// Where no app bar names the project: how many tasks are open, and the
 /// completed-tasks toggle beside them.

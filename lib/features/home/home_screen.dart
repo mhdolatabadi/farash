@@ -418,6 +418,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Future<void> _quickAdd({String? initialText}) async {
     if (_quickAdding) return;
+    if (_workspaceEdits.hasOwner && !await _workspaceEdits.closeEditor()) {
+      return;
+    }
     if (_section != 0 && _section != 1) await _switchSection(0);
     if (!mounted) return;
     final selected = _section == 1 && _view == null && _labelId == null
@@ -2143,7 +2146,7 @@ class _AccountRow extends StatelessWidget {
           value: _AccountAction.calendar,
           child: ListTile(
             leading: Icon(Icons.calendar_month_outlined),
-            title: Text('تنظیمات تقویم'),
+            title: Text('نمایش و تقویم'),
           ),
         ),
         if (calendarConnectionsApi != null)
