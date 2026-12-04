@@ -41,9 +41,6 @@ import 'package:menval/app/controls.dart';
 import 'package:menval/app/workspace_edits.dart';
 import 'package:menval/core/settings/theme_preferences.dart';
 import 'package:menval/features/tasks/presentation/due_picker.dart';
-import 'package:menval/features/progress/progress.dart';
-import 'package:menval/features/progress/progress_card.dart';
-import 'package:menval/core/calendar/time_zone.dart';
 import 'package:menval/app/motion.dart';
 import 'package:menval/app/press_depth.dart';
 import 'package:menval/core/calendar/calendar_scope.dart';
@@ -204,8 +201,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     unawaited(_restoreFocus());
     if (widget.tasksApi case final ApiClient api) {
       api.completedTask.addListener(_completedTime);
-      api.progressChanges.addListener(_refreshTracker);
-      api.progressChanges.addListener(_taskDataChanged);
+      api.taskChanges.addListener(_refreshTracker);
+      api.taskChanges.addListener(_taskDataChanged);
     }
     widget.projects.addListener(_openTaskDueReminder);
     widget.projects.load();
@@ -225,8 +222,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     FocusManager.instance.removeEarlyKeyEventHandler(_quickKey);
     if (widget.tasksApi case final ApiClient api) {
       api.completedTask.removeListener(_completedTime);
-      api.progressChanges.removeListener(_refreshTracker);
-      api.progressChanges.removeListener(_taskDataChanged);
+      api.taskChanges.removeListener(_refreshTracker);
+      api.taskChanges.removeListener(_taskDataChanged);
     }
     widget.projects.removeListener(_openTaskDueReminder);
     _tracker?.removeListener(_trackerChanged);
@@ -421,6 +418,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Future<void> _quickAdd({String? initialText}) async {
     if (_quickAdding) return;
+    if (_workspaceEdits.hasOwner && !await _workspaceEdits.closeEditor()) {
+      return;
+    }
     if (_section != 0 && _section != 1) await _switchSection(0);
     if (!mounted) return;
     final selected = _section == 1 && _view == null && _labelId == null
@@ -722,14 +722,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         constraints: const BoxConstraints(minHeight: 65),
         child: Row(
           children: [
-            if (_section == 0) ...[
-              _desktopRoundButton(
-                tooltip: 'کار جدید',
-                icon: Icons.add_rounded,
-                onPressed: _quickAdd,
-              ),
-              const SizedBox(width: Space.md),
-            ],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -756,7 +748,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ),
             ),
             const SizedBox(width: 16),
-            if (_section == 1)
+            if (_section == 0 || _section == 1)
               _desktopRoundButton(
                 tooltip: 'کار جدید',
                 icon: Icons.add_rounded,
@@ -1487,24 +1479,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  /// Tasks the server counts as completed today, from the progress
-  /// report; null when the report has no such day.
-  Future<int?> _doneToday() async {
-    final api = widget.tasksApi;
-    final token = widget.token();
-    if (api is! ApiClient || token == null) return null;
-    final progress = await api.loadProgress(token, await deviceTimeZone());
-    final now = DateTime.now();
-    for (final day in progress.weekReport?.days ?? const <ProgressDay>[]) {
-      if (day.date.year == now.year &&
-          day.date.month == now.month &&
-          day.date.day == now.day) {
-        return day.completed;
-      }
-    }
-    return null;
-  }
-
   MatrixRules? _matrix;
   MatrixRules get _matrixRules => _matrix ??= MatrixRules(
     store: widget.settingsStore ?? SecureCalendarSettingsStore(),
@@ -1658,14 +1632,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ),
         ),
     ],
-    footer: switch (widget.tasksApi) {
-      final ApiClient api => ProgressCard(
-        api: api,
-        token: widget.token,
-        compact: true,
-      ),
-      _ => null,
-    },
   );
 
   @override
@@ -1706,7 +1672,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     inlineCapture: wide && _captureVisible
                         ? _captureBar(embedded: true)
                         : null,
-                    doneToday: widget.tasksApi is ApiClient ? _doneToday : null,
                     focus: _focus,
                     onOpenFocus: () => _switchSection(2),
                     habits: _habits,
@@ -1907,7 +1872,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ),
                 drawer: Drawer(
                   backgroundColor: Soft.ground(context),
-                  child: _sidebar(),
+                  child: DecoratedBox(
+                    decoration: Soft.workspaceGround(context),
+                    child: _sidebar(),
+                  ),
                 ),
                 bottomNavigationBar: composer == null
                     ? _approvedNav()
@@ -1953,21 +1921,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           child: const Icon(Icons.add_rounded),
                         ),
                       ),
-                body: Column(
-                  children: [
-                    if (_tracker != null)
-                      ActiveTimeBar(
-                        tracker: _tracker,
-                        onOpen: () => _switchSection(3),
+                body: DecoratedBox(
+                  decoration: Soft.workspaceGround(context),
+                  child: Column(
+                    children: [
+                      if (_tracker != null)
+                        ActiveTimeBar(
+                          tracker: _tracker,
+                          onOpen: () => _switchSection(3),
+                        ),
+                      if (_tracker != null) TrackerMessage(tracker: _tracker),
+                      Expanded(
+                        child: KeyedSubtree(
+                          key: const ValueKey('workspace-content'),
+                          child: page,
+                        ),
                       ),
-                    if (_tracker != null) TrackerMessage(tracker: _tracker),
-                    Expanded(
-                      child: KeyedSubtree(
-                        key: const ValueKey('workspace-content'),
-                        child: page,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               );
             }
@@ -1978,66 +1949,73 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 backgroundColor: Soft.ground(context),
                 child: ListenableBuilder(
                   listenable: _focus,
-                  builder: (context, _) => _sidebar(),
+                  builder: (context, _) => DecoratedBox(
+                    decoration: Soft.workspaceGround(context),
+                    child: _sidebar(),
+                  ),
                 ),
               ),
-              body: SafeArea(
-                child: Row(
-                  children: [
-                    _desktopSidebar(constraints.maxWidth < 1100 ? 176 : 208),
-                    Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          constraints.maxWidth >= 1400 ? 44 : 32,
-                          26,
-                          constraints.maxWidth >= 1400 ? 44 : 32,
-                          32,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Expanded(
-                              child: Center(
-                                child: ConstrainedBox(
-                                  constraints: const BoxConstraints(
-                                    maxWidth: 1160,
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      _desktopTopbar(),
-                                      const SizedBox(height: Space.lg),
-                                      _desktopToolbar(),
-                                      if (_tracker != null)
-                                        ActiveTimeBar(
-                                          tracker: _tracker,
-                                          onOpen: () => _switchSection(3),
-                                        ),
-                                      if (_tracker != null)
-                                        TrackerMessage(tracker: _tracker),
-                                      if (_habitCaptureVisible && _section == 4)
-                                        _habitCapture(),
-                                      if (_captureVisible && _section == 1)
-                                        _captureBar(),
-                                      Expanded(
-                                        child: KeyedSubtree(
-                                          key: const ValueKey(
-                                            'workspace-content',
+              body: DecoratedBox(
+                decoration: Soft.workspaceGround(context),
+                child: SafeArea(
+                  child: Row(
+                    children: [
+                      _desktopSidebar(constraints.maxWidth < 1100 ? 176 : 208),
+                      Expanded(
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            constraints.maxWidth >= 1400 ? 44 : 32,
+                            26,
+                            constraints.maxWidth >= 1400 ? 44 : 32,
+                            32,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(
+                                child: Center(
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 1160,
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        _desktopTopbar(),
+                                        const SizedBox(height: Space.lg),
+                                        _desktopToolbar(),
+                                        if (_tracker != null)
+                                          ActiveTimeBar(
+                                            tracker: _tracker,
+                                            onOpen: () => _switchSection(3),
                                           ),
-                                          child: page,
+                                        if (_tracker != null)
+                                          TrackerMessage(tracker: _tracker),
+                                        if (_habitCaptureVisible &&
+                                            _section == 4)
+                                          _habitCapture(),
+                                        if (_captureVisible && _section == 1)
+                                          _captureBar(),
+                                        Expanded(
+                                          child: KeyedSubtree(
+                                            key: const ValueKey(
+                                              'workspace-content',
+                                            ),
+                                            child: page,
+                                          ),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             );
@@ -2168,7 +2146,7 @@ class _AccountRow extends StatelessWidget {
           value: _AccountAction.calendar,
           child: ListTile(
             leading: Icon(Icons.calendar_month_outlined),
-            title: Text('تنظیمات تقویم'),
+            title: Text('نمایش و تقویم'),
           ),
         ),
         if (calendarConnectionsApi != null)

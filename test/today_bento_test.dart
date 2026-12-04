@@ -39,7 +39,6 @@ void main() {
 
   Future<void> pump(
     WidgetTester tester, {
-    Future<int?> Function()? doneToday,
     VoidCallback? onOpenFocus,
     Size size = const Size(400, 900),
     double textScale = 1,
@@ -66,7 +65,6 @@ void main() {
               token: () => 'token',
               projects: () => const [_inbox],
               onOpenProject: (_) {},
-              doneToday: doneToday,
               focus: focus,
               onOpenFocus: onOpenFocus,
             ),
@@ -80,7 +78,7 @@ void main() {
   testWidgets('Today shows one task list without categories or dashboard', (
     tester,
   ) async {
-    await pump(tester, doneToday: () async => 3, onOpenFocus: () {});
+    await pump(tester, onOpenFocus: () {});
     final workspace = find.byType(TodayWorkspace);
     expect(workspace, findsOneWidget);
     expect(find.text('مرور یادداشت‌ها'), findsOneWidget);
@@ -164,7 +162,7 @@ void main() {
   testWidgets('completion reporting is not included in the task-only screen', (
     tester,
   ) async {
-    await pump(tester, doneToday: () async => throw StateError('offline'));
+    await pump(tester);
     expect(find.text('مرور یادداشت‌ها'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(tester.takeException(), isNull);
@@ -174,13 +172,7 @@ void main() {
     testWidgets('flat Today renders at $width with large RTL text', (
       tester,
     ) async {
-      await pump(
-        tester,
-        size: Size(width, 850),
-        textScale: 2,
-        dark: true,
-        doneToday: () async => 1,
-      );
+      await pump(tester, size: Size(width, 850), textScale: 2, dark: true);
       expect(find.byType(TodayWorkspace), findsOneWidget);
       expect(find.text('مرور یادداشت‌ها'), findsOneWidget);
       expect(find.text('در صف انجام'), findsNothing);

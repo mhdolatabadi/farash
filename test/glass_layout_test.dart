@@ -176,16 +176,23 @@ void main() {
       expect(find.byType(TaskDetailEditor), findsOneWidget);
       expect(tester.takeException(), isNull);
       if (layout.$1 == 'phone-dark-large') {
-        for (final priority in TaskPriority.values) {
-          final segment = find.byTooltip(priority.label);
-          await tester.ensureVisible(segment);
-          final size = tester.getRect(segment).size;
-          expect(size.width, greaterThanOrEqualTo(48));
-          expect(size.height, greaterThanOrEqualTo(48));
-        }
-        await tester.ensureVisible(find.byTooltip(TaskPriority.p2.label));
+        final picker = find.byType(PopupMenuButton<TaskPriority>);
+        await tester.ensureVisible(picker);
         await tester.pumpAndSettle();
-        await tester.tap(find.byTooltip(TaskPriority.p2.label));
+        final trigger = tester.getSize(picker);
+        expect(trigger.width, greaterThanOrEqualTo(48));
+        expect(trigger.height, greaterThanOrEqualTo(48));
+        await tester.tap(picker);
+        await tester.pumpAndSettle();
+        for (final priority in TaskPriority.values) {
+          final option = find.widgetWithText(
+            PopupMenuItem<TaskPriority>,
+            priority.label,
+          );
+          expect(tester.getSize(option).height, greaterThanOrEqualTo(48));
+        }
+        await tester.tap(find.text(TaskPriority.p2.label));
+        await tester.pumpAndSettle();
       }
       await tester.ensureVisible(find.text('ذخیره'));
       await tester.pumpAndSettle();

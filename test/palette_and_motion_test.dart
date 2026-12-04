@@ -48,8 +48,8 @@ void main() {
       final theme = MenvalTheme.light();
       expect(theme.colorScheme.primary, const Color(0xFF5A564E));
       expect(theme.colorScheme.surface, const Color(0xFFF1EDE9));
-      expect(MenvalTheme.dark().colorScheme.primary, const Color(0xFFDDD8CB));
-      expect(MenvalTheme.dark().colorScheme.surface, const Color(0xFF272724));
+      expect(MenvalTheme.dark().colorScheme.primary, const Color(0xFFDCDDDC));
+      expect(MenvalTheme.dark().colorScheme.surface, const Color(0xFF2B2C2D));
       expect(theme.colorScheme.error, MenvalPalette.stone.light.overdue);
       expect(
         theme.extension<MenvalPaletteColors>()!.colors,
@@ -117,6 +117,32 @@ void main() {
       });
     }
   });
+
+  for (final palette in MenvalPalette.choices.skip(1)) {
+    for (final brightness in Brightness.values) {
+      test('${palette.name} maintains readable controls in $brightness', () {
+        final colors = palette.of(brightness);
+        for (final surface in [
+          colors.surface,
+          colors.softGround,
+          colors.primaryContainer,
+        ]) {
+          for (final ink in [
+            colors.onSurface,
+            colors.onSurfaceVariant,
+            colors.accent,
+            colors.overdue,
+          ]) {
+            expect(_contrast(ink, surface), greaterThanOrEqualTo(4.5));
+          }
+        }
+        expect(
+          _contrast(colors.primary, colors.onPrimary),
+          greaterThanOrEqualTo(4.5),
+        );
+      });
+    }
+  }
 
   group('motion', () {
     late FakeTasksApi api;

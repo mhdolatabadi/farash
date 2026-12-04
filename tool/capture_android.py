@@ -309,7 +309,7 @@ def capture_account():
     adb('shell', 'cmd', 'uimode', 'night', 'yes')
     open_drawer()
     tap('حساب و تنظیمات')
-    tap('تنظیمات تقویم')
+    tap('نمایش و تقویم')
     capture('appearance-phone-dark')
     adb('shell', 'settings', 'put', 'system', 'font_scale', '2.0')
     capture('appearance-phone-large-text')

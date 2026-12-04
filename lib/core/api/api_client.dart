@@ -10,7 +10,6 @@ import 'package:menval/features/time_tracking/time_tracking.dart';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:menval/features/progress/progress.dart';
 
 import 'package:http/http.dart' as http;
 import 'package:menval/features/auth/data/auth_models.dart';
@@ -350,49 +349,8 @@ class ApiClient
 
   static const _timeout = Duration(seconds: 20);
 
-  /// Invalidates progress after server-confirmed task/project mutations.
-  final progressChanges = ValueNotifier<int>(0);
-
-  Future<PersonalProgress> loadProgress(String token, String timezone) async =>
-      PersonalProgress.fromJson(
-        await _send(
-              'GET',
-              '/api/v1/progress',
-              token: token,
-              query: {'timezone': timezone},
-            )
-            as Map<String, dynamic>,
-      );
-
-  Future<PersonalProgress> saveProgressGoal(
-    String token,
-    String timezone,
-    int days,
-  ) async => PersonalProgress.fromJson(
-    await _send(
-          'PATCH',
-          '/api/v1/progress',
-          token: token,
-          query: {'timezone': timezone},
-          body: {'weekly_goal': days},
-        )
-        as Map<String, dynamic>,
-  );
-
-  Future<PersonalProgress> saveWeeklyChallenge(
-    String token,
-    String timezone,
-    int target,
-  ) async => PersonalProgress.fromJson(
-    await _send(
-          'PATCH',
-          '/api/v1/progress/challenge',
-          token: token,
-          query: {'timezone': timezone},
-          body: {'target': target},
-        )
-        as Map<String, dynamic>,
-  );
+  /// Signals server-confirmed task/project mutations.
+  final taskChanges = ValueNotifier<int>(0);
 
   Future<void> checkHealth() async {
     await _send('GET', '/api/v1/health');
@@ -851,7 +809,7 @@ class ApiClient
           (path.startsWith('/api/v1/tasks') ||
               path.startsWith('/api/v1/projects') ||
               path.startsWith('/api/v1/sections'))) {
-        progressChanges.value++;
+        taskChanges.value++;
       }
       return decoded;
     }

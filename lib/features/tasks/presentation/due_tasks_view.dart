@@ -61,7 +61,6 @@ class DueTasksView extends StatefulWidget {
     this.labels,
     this.sectionsApi,
     this.now,
-    this.doneToday,
     this.focus,
     this.onOpenFocus,
     this.habits,
@@ -91,10 +90,6 @@ class DueTasksView extends StatefulWidget {
 
   /// The clock, for tests.
   final DateTime Function()? now;
-
-  /// How many tasks the server counts as completed today, for the bento's
-  /// progress; null hides the progress.
-  final Future<int?> Function()? doneToday;
 
   /// The focus timer and today's habits, shown as tiles above «امروز».
   final FocusController? focus;
@@ -143,10 +138,9 @@ class _DueTasksViewState extends State<DueTasksView> {
     if (mounted) await _load();
   }
 
-  Widget _withEditor(Widget list, double width) {
+  Widget _withEditor(Widget list) {
     final task = _editingTask;
     final controller = _editorController;
-    final detailWidth = width < 1000 ? 232.0 : 288.0;
     if (task == null || controller == null) return list;
     final editor = TaskDetailEditor(
       key: _editorKey,
@@ -157,20 +151,15 @@ class _DueTasksViewState extends State<DueTasksView> {
       tracker: TrackerScope.of(context),
       onResult: _editorResult,
     );
-    if (width < 760) return editor;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(child: list),
-        Padding(
-          padding: const EdgeInsetsDirectional.only(start: 24),
-          child: SizedBox(width: detailWidth, child: editor),
-        ),
-      ],
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 640),
+        child: editor,
+      ),
     );
   }
 
-  int? _doneToday;
   Object? _error;
   int _loadGeneration = 0;
   String? _activeToken;
@@ -224,7 +213,6 @@ class _DueTasksViewState extends State<DueTasksView> {
       if (mounted) {
         setState(() {
           _tasks = const [];
-          _doneToday = null;
           _loading = false;
           _error = const ApiException('برای دیدن کارها دوباره وارد شوید.');
         });
@@ -238,7 +226,6 @@ class _DueTasksViewState extends State<DueTasksView> {
       _error = null;
       if (accountChanged) {
         _tasks = const [];
-        _doneToday = null;
       }
     });
     try {
@@ -272,7 +259,6 @@ class _DueTasksViewState extends State<DueTasksView> {
           widget.token() != token) {
         return;
       }
-      if (_bento) _loadDone(generation, token);
       setState(() {
         _tasks = tasks;
         _loading = false;
@@ -292,22 +278,6 @@ class _DueTasksViewState extends State<DueTasksView> {
 
   /// Today without a label: the bento view.
   bool get _bento => widget.view == DueView.today && widget.label == null;
-
-  /// The progress is a nicety: a failed count only hides it.
-  Future<void> _loadDone(int generation, String token) async {
-    final load = widget.doneToday;
-    if (load == null) return;
-    try {
-      final done = await load();
-      if (mounted && generation == _loadGeneration && widget.token() == token) {
-        setState(() => _doneToday = done);
-      }
-    } catch (_) {
-      if (mounted && generation == _loadGeneration && widget.token() == token) {
-        setState(() => _doneToday = null);
-      }
-    }
-  }
 
   void _snack(String message, {VoidCallback? undo}) {
     final messenger = ScaffoldMessenger.maybeOf(context);
@@ -336,9 +306,6 @@ class _DueTasksViewState extends State<DueTasksView> {
     await widget.api.closeTask(token, task.id);
     if (!mounted) return;
     setState(() => _tasks = [..._tasks]..removeWhere((t) => t.id == task.id));
-    if (_bento && widget.token() != null) {
-      _loadDone(_loadGeneration, widget.token()!);
-    }
     _snack(
       '«${task.title}» انجام شد.',
       undo: () => _run((token) async {
@@ -593,7 +560,6 @@ class _DueTasksViewState extends State<DueTasksView> {
         today: today,
         overdueTasks: overdue,
         todayTasks: due,
-        done: _doneToday,
         focus: widget.focus,
         onOpenFocus: widget.onOpenFocus,
         habits: widget.habits,
@@ -737,10 +703,7 @@ class _DueTasksViewState extends State<DueTasksView> {
     }
     return LayoutBuilder(
       builder: (context, constraints) {
-        final totalWidth = constraints.maxWidth;
-        final width = totalWidth >= 760 && _editingTask != null
-            ? totalWidth - (totalWidth < 1000 ? 232 : 288) - 24
-            : totalWidth;
+        final width = constraints.maxWidth;
         // All task lists use a readable measure, including Today.
         final inset = width > _maxListWidth ? (width - _maxListWidth) / 2 : 0.0;
         final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
@@ -822,7 +785,7 @@ class _DueTasksViewState extends State<DueTasksView> {
         if (label != null ||
             widget.view != DueView.today ||
             !widget.showQuickCapture) {
-          return _withEditor(list, totalWidth);
+          return _withEditor(list);
         }
         return _withEditor(
           ColoredBox(
@@ -847,7 +810,6 @@ class _DueTasksViewState extends State<DueTasksView> {
               ],
             ),
           ),
-          totalWidth,
         );
       },
     );

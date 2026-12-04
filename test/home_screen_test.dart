@@ -1,6 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:menval/app/app_theme.dart';
+import 'package:menval/app/palette.dart';
+import 'package:menval/app/soft.dart';
 import 'package:menval/core/api/api_client.dart';
 import 'package:menval/core/calendar/time_zone.dart';
 import 'package:menval/features/calendar/calendar_events_controller.dart';
@@ -101,6 +104,7 @@ void main() {
     WidgetTester tester, {
     required Size size,
     FakeTasksApi? tasksApi,
+    ThemeData? theme,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -110,6 +114,7 @@ void main() {
     projects = ProjectsController(api: api, token: () => 'token');
     await tester.pumpWidget(
       MaterialApp(
+        theme: theme,
         home: Directionality(
           textDirection: TextDirection.rtl,
           child: HomeScreen(
@@ -162,6 +167,32 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'section actions have separate full-size raised faces in dark pomegranate',
+    (tester) async {
+      await pumpHome(
+        tester,
+        size: const Size(320, 700),
+        theme: MenvalTheme.dark(MenvalPalette.pomegranate),
+      );
+      await tester.tap(find.byKey(const ValueKey('menval-wordmark')));
+      await tester.pumpAndSettle();
+      final add = find.byTooltip('پروژهٔ تازه');
+      final archived = find.byTooltip('پروژه‌های بایگانی‌شده');
+      await tester.ensureVisible(add);
+      await tester.pumpAndSettle();
+      for (final action in [add, archived]) {
+        final tile = find.ancestor(of: action, matching: find.byType(SoftTile));
+        expect(tester.getSize(tile), const Size(48, 48));
+      }
+      expect(
+        tester.getRect(add).inflate(2).overlaps(tester.getRect(archived)),
+        isFalse,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('the account button is named by its tooltip, not the initial', (
     tester,

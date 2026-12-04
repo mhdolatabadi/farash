@@ -331,8 +331,8 @@ class _MenvalAppState extends State<MenvalApp> {
       supportedLocales: const [Locale('fa')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       themeMode: _appearance.mode,
-      theme: MenvalTheme.light(),
-      darkTheme: MenvalTheme.dark(),
+      theme: MenvalTheme.light(_appearance.palette),
+      darkTheme: MenvalTheme.dark(_appearance.palette),
       home: BackendGate(
         healthCheck: widget.healthCheck != null || _apiClient != null
             ? _checkBackend
