@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:menval/app/soft.dart';
-import 'package:menval/app/spacing.dart';
-import 'package:menval/core/text/persian_digits.dart';
-import 'package:menval/features/focus/focus_controller.dart';
+import 'package:menwaal/app/soft.dart';
+import 'package:menwaal/app/spacing.dart';
+import 'package:menwaal/core/text/persian_digits.dart';
+import 'package:menwaal/features/focus/focus_controller.dart';
 
 class FocusView extends StatefulWidget {
   const FocusView({
