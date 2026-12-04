@@ -4,6 +4,7 @@ import 'package:menval/features/time_tracking/time_tracking.dart';
 import 'package:menval/features/time_tracking/time_tracking_view.dart';
 import 'package:flutter/material.dart';
 import 'package:menval/app/soft.dart';
+import 'package:menval/app/press_depth.dart';
 import 'package:menval/app/workspace_edits.dart';
 import 'package:menval/app/controls.dart';
 import 'package:menval/app/spacing.dart';
@@ -395,6 +396,7 @@ class TaskDetailEditorState extends State<TaskDetailEditor> {
                         _PropertyRow(
                           icon: Icons.flag_outlined,
                           label: 'اولویت',
+                          expand: true,
                           child: PriorityPicker(
                             value: _priority,
                             onChanged: (p) => setState(() => _priority = p),
@@ -554,14 +556,18 @@ class TaskDetailEditorState extends State<TaskDetailEditor> {
                     icon: const Icon(Icons.delete_outline),
                   ),
                   const Spacer(),
-                  FilledButton(
-                    onPressed: _saving ? null : _save,
-                    child: _saving
-                        ? const SizedBox.square(
-                            dimension: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text('ذخیره'),
+                  PressDepth(
+                    enabled: !_saving,
+                    shadows: !_saving,
+                    child: FilledButton(
+                      onPressed: _saving ? null : _save,
+                      child: _saving
+                          ? const SizedBox.square(
+                              dimension: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Text('ذخیره'),
+                    ),
                   ),
                 ],
               ),
@@ -639,7 +645,7 @@ class _LabelPicker extends StatelessWidget {
   }
 }
 
-/// Four flags, P1 to P4.
+/// Shows the current priority and opens the other choices on demand.
 class PriorityPicker extends StatelessWidget {
   const PriorityPicker({
     super.key,
@@ -651,46 +657,40 @@ class PriorityPicker extends StatelessWidget {
   final ValueChanged<TaskPriority> onChanged;
 
   @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final vertical =
-            constraints.maxWidth < 272 ||
-            (constraints.maxWidth < 320 &&
-                MediaQuery.textScalerOf(context).scale(14) > 18);
-        return SegmentedButton<TaskPriority>(
-          direction: vertical ? Axis.vertical : Axis.horizontal,
-          showSelectedIcon: false,
-          style: const ButtonStyle(
-            visualDensity: VisualDensity.standard,
-            tapTargetSize: MaterialTapTargetSize.padded,
-            minimumSize: WidgetStatePropertyAll(Size(48, 48)),
-            // A stadium turns into an oval when the segments stack.
-            shape: WidgetStatePropertyAll(
-              RoundedRectangleBorder(
-                borderRadius: BorderRadius.all(Radius.circular(12)),
+  Widget build(BuildContext context) => Align(
+    alignment: AlignmentDirectional.centerEnd,
+    child: PressDepth(
+      shadows: true,
+      child: PopupMenuButton<TaskPriority>(
+        tooltip: value.label,
+        initialValue: value,
+        onSelected: onChanged,
+        itemBuilder: (context) => [
+          for (final priority in TaskPriority.values)
+            PopupMenuItem(
+              value: priority,
+              child: Row(
+                children: [
+                  _flag(context, priority),
+                  const SizedBox(width: 8),
+                  Text(priority.label),
+                ],
               ),
             ),
-          ),
-          segments: [
-            for (final p in TaskPriority.values)
-              ButtonSegment(
-                value: p,
-                tooltip: p.label,
-                icon: Icon(
-                  p == TaskPriority.p4 ? Icons.outlined_flag : Icons.flag,
-                  size: 18,
-                  color: p.colorIn(context),
-                ),
-                label: Text(persianDigits(p.level)),
-              ),
-          ],
-          selected: {value},
-          onSelectionChanged: (s) => onChanged(s.single),
-        );
-      },
-    );
-  }
+        ],
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+          child: Center(widthFactor: 1, child: _flag(context, value)),
+        ),
+      ),
+    ),
+  );
+
+  Widget _flag(BuildContext context, TaskPriority priority) => Icon(
+    priority == TaskPriority.p4 ? Icons.outlined_flag : Icons.flag,
+    size: 20,
+    color: priority.colorIn(context),
+  );
 }
 
 /// A section title in the editor, with an optional count beside it.
@@ -1013,7 +1013,9 @@ class _PropertyRow extends StatelessWidget {
               Text(label, style: theme.textTheme.bodyLarge),
             ],
           );
-          if (!expand && constraints.maxWidth < 480) {
+          if ((!expand && constraints.maxWidth < 480) ||
+              constraints.maxWidth <
+                  MediaQuery.textScalerOf(context).scale(150)) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

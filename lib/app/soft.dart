@@ -12,6 +12,22 @@ abstract final class Soft {
   static Color ground(BuildContext context) =>
       MenvalPaletteColors.of(context).softGround;
 
+  static BoxDecoration workspaceGround(BuildContext context) {
+    final colors = MenvalPaletteColors.of(context);
+    return BoxDecoration(
+      color: colors.softGround,
+      image:
+          colors == MenvalPalette.stone.dark ||
+              colors == MenvalPalette.graphite.dark
+          ? const DecorationImage(
+              image: AssetImage('assets/textures/concrete-grain.png'),
+              repeat: ImageRepeat.repeat,
+              filterQuality: FilterQuality.none,
+            )
+          : null,
+    );
+  }
+
   static Color surface(BuildContext context) =>
       MenvalPaletteColors.of(context).surface;
 
