@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:menval/core/calendar/calendar_settings.dart';
-import 'package:menval/features/focus/focus_controller.dart';
-import 'package:menval/features/focus/focus_session_storage.dart';
+import 'package:menwaal/core/calendar/calendar_settings.dart';
+import 'package:menwaal/features/focus/focus_controller.dart';
+import 'package:menwaal/features/focus/focus_session_storage.dart';
 
 void main() {
   test('snapshots validate schema and round-trip metadata', () {

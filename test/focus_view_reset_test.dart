@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:menval/features/focus/focus_controller.dart';
-import 'package:menval/features/focus/focus_view.dart';
+import 'package:menwaal/features/focus/focus_controller.dart';
+import 'package:menwaal/features/focus/focus_view.dart';
 
 void main() {
   testWidgets('cancel reset keeps an active focus session running', (

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:menval/core/calendar/calendar_settings.dart';
-import 'package:menval/features/matrix/matrix.dart';
-import 'package:menval/features/matrix/matrix_view.dart';
-import 'package:menval/features/search/search.dart';
-import 'package:menval/features/tasks/data/task.dart';
+import 'package:menwaal/core/calendar/calendar_settings.dart';
+import 'package:menwaal/features/matrix/matrix.dart';
+import 'package:menwaal/features/matrix/matrix_view.dart';
+import 'package:menwaal/features/search/search.dart';
+import 'package:menwaal/features/tasks/data/task.dart';
 
 import 'support/fake_tasks_api.dart';
 

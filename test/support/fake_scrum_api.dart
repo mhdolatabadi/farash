@@ -1,10 +1,10 @@
 import 'dart:convert';
 import 'dart:typed_data';
-import 'package:menval/features/portability/export_api.dart';
-import 'package:menval/features/search/search.dart';
+import 'package:menwaal/features/portability/export_api.dart';
+import 'package:menwaal/features/search/search.dart';
 // Synthetic, deterministic Scrum API for tests and native review only.
-import 'package:menval/features/scrum/scrum.dart';
-import 'package:menval/features/tasks/data/task.dart';
+import 'package:menwaal/features/scrum/scrum.dart';
+import 'package:menwaal/features/tasks/data/task.dart';
 import '../../tool/time_preview.dart' show PreviewTimeApi;
 
 class FakeScrumApi extends PreviewTimeApi
