@@ -179,6 +179,46 @@ class _CalendarEventComposerState extends State<CalendarEventComposer> {
     if (mounted && saved != null) widget.onSaved();
   }
 
+  late final _googleSyncEnabled =
+      widget.existing == null || widget.existing!.repeatUntil != null
+      ? Future.value(false)
+      : widget.controller.googleSyncEnabled();
+
+  Future<void> _syncGoogle(CalendarEvent event) async {
+    if (_title.text.trim() != event.title ||
+        _start.text != _clock(event.editorStart, 540) ||
+        _end.text != _clock(event.editorEnd, 600) ||
+        _day != dayOf(event.editorStart) ||
+        _weekly) {
+      setState(() => _validation = 'اول تغییرهای رویداد را ذخیره کنید.');
+      return;
+    }
+    final result = await widget.controller.syncGoogleEvent(event, (
+      calendars,
+    ) async {
+      if (!mounted) return null;
+      return showDialog<String>(
+        context: context,
+        builder: (context) => SimpleDialog(
+          title: const Text('همگام‌سازی رویداد با Google'),
+          children: [
+            for (final (id, name) in calendars)
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(context, id),
+                child: Text(name),
+              ),
+          ],
+        ),
+      );
+    });
+    if (!mounted) return;
+    if (result == null) {
+      widget.onSaved();
+    } else if (result.isNotEmpty) {
+      setState(() => _validation = result);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: widget.controller,
@@ -295,6 +335,20 @@ class _CalendarEventComposerState extends State<CalendarEventComposer> {
                     : (value) => setState(() => _weekly = value),
               ),
             ),
+            if (widget.existing case final event?)
+              FutureBuilder<bool>(
+                future: _googleSyncEnabled,
+                builder: (context, snapshot) => snapshot.data != true
+                    ? const SizedBox.shrink()
+                    : Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton.icon(
+                          onPressed: busy ? null : () => _syncGoogle(event),
+                          icon: const Icon(Icons.sync),
+                          label: const Text('همگام‌سازی با Google'),
+                        ),
+                      ),
+              ),
             if (_weekly) ...[
               Wrap(
                 spacing: 6,
