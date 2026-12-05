@@ -152,6 +152,31 @@ void main() {
     expect(find.byType(Drawer), findsOneWidget);
   }
 
+  testWidgets('mobile navigation stays above a shrinking visible area', (
+    tester,
+  ) async {
+    const size = Size(390, 844);
+    tester.view.viewPadding = const FakeViewPadding(bottom: 24);
+    tester.view.padding = const FakeViewPadding(bottom: 24);
+    await pumpHome(tester, size: size);
+    final nav = find.byKey(const ValueKey('approved-nav-0'));
+    final fab = find.byKey(const ValueKey('menval-create-fab'));
+    final normalBottom = tester.getRect(nav).bottom;
+    expect(normalBottom, lessThan(size.height - 24));
+
+    tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+    tester.view.padding = const FakeViewPadding();
+    await tester.pumpAndSettle();
+    expect(tester.getRect(nav).bottom, lessThan(size.height - 280));
+    expect(tester.getRect(fab).bottom, lessThan(tester.getRect(nav).top));
+    expect(nav.hitTestable(), findsOneWidget);
+
+    tester.view.viewInsets = const FakeViewPadding();
+    tester.view.padding = const FakeViewPadding(bottom: 24);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(nav).bottom, normalBottom);
+  });
+
   testWidgets('narrow RTL drawer owns selection ink per row after scroll', (
     tester,
   ) async {

@@ -8,6 +8,7 @@ import 'package:menval/features/calendar/calendar_event.dart';
 import 'package:menval/features/tasks/data/task.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:menval/core/widgets/safe_bottom_sheet.dart';
 import 'package:menval/app/press_depth.dart';
 import 'package:menval/app/soft.dart';
 
@@ -316,28 +317,26 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
 
   void _openAllDay(DateTime day, List<Task> tasks) {
     widget.onSelectDay(day);
-    showModalBottomSheet<void>(
+    showSafeBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            ListTile(
-              title: Text(
-                formatDate(day, CalendarScope.of(context), withWeekday: true),
-              ),
+      builder: (sheetContext) => ListView(
+        shrinkWrap: true,
+        children: [
+          ListTile(
+            title: Text(
+              formatDate(day, CalendarScope.of(context), withWeekday: true),
             ),
-            for (final task in tasks)
-              ListTile(
-                title: Text(task.title),
-                onTap: () {
-                  Navigator.pop(sheetContext);
-                  widget.onOpenTask(task);
-                },
-              ),
-          ],
-        ),
+          ),
+          for (final task in tasks)
+            ListTile(
+              title: Text(task.title),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                widget.onOpenTask(task);
+              },
+            ),
+        ],
       ),
     );
   }

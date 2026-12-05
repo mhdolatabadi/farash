@@ -94,7 +94,7 @@ class _CalendarEventComposerState extends State<CalendarEventComposer> {
       final c = m[0]!.codeUnitAt(0);
       return '${c >= 0x6f0 ? c - 0x6f0 : c - 0x660}';
     });
-    final match = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(normalized);
+    final match = RegExp(r'^(\d{1,2}):?(\d{2})$').firstMatch(normalized);
     if (match == null) return null;
     final h = int.parse(match[1]!), m = int.parse(match[2]!);
     if (allowMidnight && h == 24 && m == 0) return 1440;
@@ -112,7 +112,7 @@ class _CalendarEventComposerState extends State<CalendarEventComposer> {
       setState(
         () => _validation = _title.text.trim().isEmpty
             ? 'عنوان رویداد را بنویسید.'
-            : 'زمان را به صورت ۰۹:۳۰ وارد کنید؛ پایان باید بعد از شروع باشد.',
+            : 'زمان را مثل ۰۹۳۰ یا ۰۹:۳۰ وارد کنید. پایان باید بعد از شروع باشد.',
       );
       return;
     }
@@ -284,7 +284,7 @@ class _CalendarEventComposerState extends State<CalendarEventComposer> {
                     key: const ValueKey('event-start'),
                     controller: _start,
                     enabled: !busy,
-                    keyboardType: TextInputType.datetime,
+                    keyboardType: TextInputType.number,
                     textDirection: TextDirection.ltr,
                     decoration: const InputDecoration(
                       labelText: 'شروع',
@@ -298,7 +298,7 @@ class _CalendarEventComposerState extends State<CalendarEventComposer> {
                     key: const ValueKey('event-end'),
                     controller: _end,
                     enabled: !busy,
-                    keyboardType: TextInputType.datetime,
+                    keyboardType: TextInputType.number,
                     textDirection: TextDirection.ltr,
                     decoration: const InputDecoration(
                       labelText: 'پایان',

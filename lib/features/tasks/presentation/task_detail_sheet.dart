@@ -3,6 +3,7 @@ import 'package:menval/features/recurrence/task_recurrence.dart';
 import 'package:menval/features/time_tracking/time_tracking.dart';
 import 'package:menval/features/time_tracking/time_tracking_view.dart';
 import 'package:flutter/material.dart';
+import 'package:menval/core/widgets/safe_bottom_sheet.dart';
 import 'package:menval/app/soft.dart';
 import 'package:menval/app/press_depth.dart';
 import 'package:menval/app/workspace_edits.dart';
@@ -33,10 +34,9 @@ Future<TaskSheetResult?> showTaskDetailSheet(
   LabelsController? labels,
 }) {
   final tracker = TrackerScope.of(context);
-  return showModalBottomSheet<TaskSheetResult>(
+  return showSafeBottomSheet<TaskSheetResult>(
     context: context,
     isScrollControlled: true,
-    useSafeArea: true,
     // A drag would close the sheet without asking about unsaved edits;
     // Back and the scrim go through the editor's confirmation instead.
     enableDrag: false,
@@ -499,12 +499,7 @@ class TaskDetailEditorState extends State<TaskDetailEditor> {
                 ),
               ),
               child: Padding(
-                padding: EdgeInsetsDirectional.fromSTEB(
-                  12,
-                  8,
-                  16,
-                  8 + (side ? 0 : MediaQuery.paddingOf(context).bottom),
-                ),
+                padding: EdgeInsetsDirectional.fromSTEB(12, 8, 16, 8),
                 child: Row(
                   children: [
                     IconButton(
@@ -547,10 +542,7 @@ class TaskDetailEditorState extends State<TaskDetailEditor> {
       child: body,
     );
     if (side) return Material(type: MaterialType.transparency, child: guarded);
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: guarded,
-    );
+    return guarded;
   }
 }
 
