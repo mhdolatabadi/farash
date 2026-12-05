@@ -142,6 +142,22 @@ class CaptureNavigationTest(unittest.TestCase):
                 b'<hierarchy><node text="Menval isn&#39;t responding" /></hierarchy>'))
         adb.assert_not_called()
 
+    def test_navigation_benchmark_waits_for_all_tabs_before_sampling(self):
+        ready = tree(*[(label, 'true', 'true')
+                       for label in ('تقویم', 'عادت‌ها', 'کارها')])
+        samples = b'MENVAL_NAV_PERF {}\n' * 9
+        with tempfile.TemporaryDirectory() as directory, \
+                patch.object(capture, 'OUT', pathlib.Path(directory)), \
+                patch.object(capture, 'window_xml',
+                             side_effect=[tree(), ready]) as snapshot, \
+                patch.object(capture.time, 'sleep'), \
+                patch.object(capture, 'adb', side_effect=[b''] * 10 + [samples]):
+            capture.measure_navigation()
+            self.assertEqual(
+                (pathlib.Path(directory) / 'navigation-perf.ndjson').read_bytes(),
+                b'{}\n' * 9)
+        self.assertEqual(snapshot.call_count, 2)
+
     def test_capture_groups_preserve_every_original_screenshot_once(self):
         expected = ['weaving-light', 'today-320-light', 'weaving-dark', 'today-320-dark', 'today-font-1_3-dark', 'weaving-large-text', 'approved-week-dark', 'approved-week-320-dark', 'approved-week-light', 'approved-week-large-text', 'approved-habits-light', 'approved-habits-320-light', 'approved-habits-dark', 'approved-habits-large-text', 'approved-task-inline-dark', 'focus-dark', 'focus-running', 'focus-paused', 'tasks-dark', 'editor-dark', 'drawer-dark', 'times-dark', 'times-large-text', 'tracker-active', 'tracker-active-large-text', 'tracker-stopped', 'time-manual-dark', 'time-manual-large-text', 'times-light', 'times-wide-light', 'scrum-backlog-light', 'scrum-backlog-dark', 'scrum-backlog-large-text', 'scrum-sprint-editor-large-text', 'scrum-board-dark', 'scrum-board-wide', 'scrum-report-dark', 'scrum-report-large-text', 'appearance-phone-dark', 'appearance-phone-large-text', 'export-initial-dark', 'export-ready-dark', 'export-android-picker', 'export-large-text', 'export-wide-dark', 'calendar-phone-light', 'calendar-events-phone-light', 'calendar-phone-dark', 'calendar-phone-font-1_3-dark', 'calendar-phone-large-text-dark', 'calendar-wide-dark', 'search-phone-ime-dark', 'search-phone-dark', 'search-phone-light', 'search-phone-large-text', 'search-wide-light', 'recurrence-editor-phone-light', 'recurrence-editor-large-text']
         actual = []
